@@ -1,0 +1,10 @@
+# 轻量悬浮提词器运行依赖（Windows / Python 3.12）
+# 第一阶段（界面/编辑/滚动）：仅 PySide6（含 QtMultimedia，麦克风采集使用）
+PySide6>=6.7,<7
+
+# 第二阶段（语音跟随）：文本匹配与语音识别
+numpy>=1.24
+rapidfuzz>=3.9
+zhconv>=1.4.3
+faster-whisper>=1.0
+# faster-whisper 会自动安装 ctranslate2 / tokenizers / av / onnxruntime / huggingface-hub / tqdm

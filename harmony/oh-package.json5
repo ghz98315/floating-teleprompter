@@ -1,0 +1,8 @@
+{
+  "modelVersion": "5.0.0",
+  "description": "轻量悬浮提词器 鸿蒙版（HarmonyOS NEXT HAP）",
+  "dependencies": {
+  },
+  "devDependencies": {
+  }
+}

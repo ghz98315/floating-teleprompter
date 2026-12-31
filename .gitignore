@@ -1,0 +1,37 @@
+# 虚拟环境
+.venv/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+
+# 构建/打包中间产物与分发产物（按 README 重新生成）
+build/
+dist/
+dist_*/
+harmony/dist/
+harmony/entry/build/
+harmony/.hvigor/
+harmony/.sign/
+harmony/.sign_local/
+harmony/oh_modules/
+harmony/node_modules/
+harmony/.idea/
+harmony/.preview/
+harmony/entry/oh_modules/
+
+# 模型权重（体积大，用 scripts/fetch_models.py 按需下载；保留配置文件）
+models/*/model.bin
+
+# 测试临时目录（每次运行重建）
+tests/.tmp/
+
+# 工作笔记与内部记录（非发布内容）
+*.miora
+.workbuddy/
+
+# 编辑器/系统杂项
+.idea/
+.vscode/
+Thumbs.db
+*.log

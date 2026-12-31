@@ -1,0 +1,35 @@
+{
+  "id": "T01",
+  "name": "软件启动（独立进程 main.py）",
+  "ok": true,
+  "detail": "3 次冷/热启动到主窗口可见耗时：[2.13, 1.77, 1.711] 秒（均 ≤3 秒）；窗口可见且进程存活、WM_CLOSE 正常退出（退出码 0）=True；退出后配置已写入 True、草稿已写入 True",
+  "runs": [
+    {
+      "run": 1,
+      "startup_seconds": 2.13,
+      "window_visible": true,
+      "alive": true,
+      "closed_by_wm_close": true,
+      "exit_code": 0,
+      "stderr_tail": ""
+    },
+    {
+      "run": 2,
+      "startup_seconds": 1.77,
+      "window_visible": true,
+      "alive": true,
+      "closed_by_wm_close": true,
+      "exit_code": 0,
+      "stderr_tail": ""
+    },
+    {
+      "run": 3,
+      "startup_seconds": 1.711,
+      "window_visible": true,
+      "alive": true,
+      "closed_by_wm_close": true,
+      "exit_code": 0,
+      "stderr_tail": ""
+    }
+  ]
+}

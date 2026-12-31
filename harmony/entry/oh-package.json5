@@ -1,0 +1,9 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "轻量提词器鸿蒙版入口模块",
+  "main": "",
+  "author": "ghz98315",
+  "license": "MIT",
+  "dependencies": {}
+}

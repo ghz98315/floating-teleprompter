@@ -1,0 +1,30 @@
+{
+  "font_family": "Microsoft YaHei",
+  "font_size": 24,
+  "line_spacing": 1.6,
+  "paragraph_spacing": 0.6,
+  "letter_spacing": 0.0,
+  "bg_opacity": 0.85,
+  "bg_color": "#1F1F1F",
+  "text_color": "#FFFFFF",
+  "float_x": null,
+  "float_y": null,
+  "float_width": 640,
+  "float_height": 440,
+  "always_on_top": true,
+  "recent_file": "",
+  "scroll_mode": "manual",
+  "auto_scroll_speed": 40,
+  "speech_model": "base",
+  "speech_device": "cpu",
+  "exclude_from_capture": false,
+  "hotkeys": {
+    "toggle_auto": "F8",
+    "scroll_top": "F9",
+    "toggle_window": "F10",
+    "toggle_click_through": "F7",
+    "font_inc": "Ctrl+Up",
+    "font_dec": "Ctrl+Down"
+  },
+  "config_version": 3
+}

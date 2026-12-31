@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "轻量悬浮提词器 鸿蒙版"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "轻量提词器 —— 口播 / 课程录制 / 直播的本地提词工具"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "轻量提词器"
+    }
+  ]
+}

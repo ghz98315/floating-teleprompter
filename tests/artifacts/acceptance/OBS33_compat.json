@@ -1,0 +1,177 @@
+{
+  "obs_version": "33.0.3",
+  "obs_websocket_version": "5.7.6",
+  "date": "2026-12-15",
+  "method": "隔离 OBS 实例（--multi --profile TPDebug --collection TPDebug，独立 WebSocket 4456），静态纯色背景（#3A6EA5）做差分；测试后已恢复用户 OBS 配置",
+  "capture_settings": {
+    "display": {
+      "kind": "monitor_capture",
+      "method": 2,
+      "note": "WGC；monitor_id 必须设为实际显示器（DUMMY 默认黑屏）"
+    },
+    "window": {
+      "kind": "window_capture",
+      "method": 2,
+      "window": "轻量悬浮提词器 · 提词窗口 - 轻量悬浮提词器:Qt6121QWindowIcon:FloatingTeleprompter.exe",
+      "note": "WGC 可抓取半透明悬浮窗；自动(0)/BitBlt(1) 对悬浮窗为黑屏"
+    }
+  },
+  "findings": [
+    "OBS 33 窗口采集悬浮窗：method=2(新版WGC) 正常；method=0(自动)/1(旧版BitBlt) 黑屏（主窗口各方式可抓）",
+    "OBS 33 显示器采集：默认 monitor_id=DUMMY 时黑屏，必须选择实际显示器；method=2(WGC) 正常（测试实例中 DXGI 旧版黑屏）",
+    "修复前：悬浮窗隐藏期间关闭“录制隐藏”后再显示，GetWindowDisplayAffinity 仍为 0x11（OBS 仍排除），与配置/界面不符",
+    "修复后：开启时 affinity=0x11 且 OBS 显示器采集/窗口采集均不显示悬浮窗；关闭并重新显示后 affinity=0x0 且恢复可见"
+  ],
+  "matrix": {
+    "off_before": {
+      "affinity": "0x0",
+      "float_rect": [
+        1177,
+        300,
+        1573,
+        854
+      ],
+      "backdrop_pixel": [
+        58,
+        110,
+        165
+      ],
+      "display_visible_vs_hidden": {
+        "size_ok": true,
+        "size": [
+          1920,
+          1080
+        ],
+        "region": [
+          1177,
+          300,
+          1573,
+          854
+        ],
+        "mean_abs_diff": 25.41,
+        "changed_ratio": 0.9769,
+        "samples": 54846
+      },
+      "window_source_stats": {
+        "size": [
+          1920,
+          1080
+        ],
+        "nonblack_ratio": 0.212,
+        "white_ratio": 0.0576,
+        "mean_luma": 31.5
+      },
+      "tips": {
+        "display_visible": "d:\\github\\悬浮提示词工具开发\\tests\\.tmp\\obs_debug\\shots\\off_before_display_visible.png",
+        "display_hidden": "d:\\github\\悬浮提示词工具开发\\tests\\.tmp\\obs_debug\\shots\\off_before_display_hidden.png",
+        "window_visible": "d:\\github\\悬浮提示词工具开发\\tests\\.tmp\\obs_debug\\shots\\off_before_window_visible.png"
+      }
+    },
+    "click_on": {
+      "tag": "click_on",
+      "pos": [
+        1011,
+        531
+      ],
+      "settings_exclude": true,
+      "affinity_after_show": "0x11"
+    },
+    "exclude_on": {
+      "affinity": "0x11",
+      "float_rect": [
+        1177,
+        300,
+        1573,
+        854
+      ],
+      "backdrop_pixel": [
+        58,
+        110,
+        165
+      ],
+      "display_visible_vs_hidden": {
+        "size_ok": true,
+        "size": [
+          1920,
+          1080
+        ],
+        "region": [
+          1177,
+          300,
+          1573,
+          854
+        ],
+        "mean_abs_diff": 0.0,
+        "changed_ratio": 0.0,
+        "samples": 54846
+      },
+      "window_source_stats": {
+        "size": [
+          1920,
+          1080
+        ],
+        "nonblack_ratio": 0.0,
+        "white_ratio": 0.0,
+        "mean_luma": 0.0
+      },
+      "tips": {
+        "display_visible": "d:\\github\\悬浮提示词工具开发\\tests\\.tmp\\obs_debug\\shots\\exclude_on_display_visible.png",
+        "display_hidden": "d:\\github\\悬浮提示词工具开发\\tests\\.tmp\\obs_debug\\shots\\exclude_on_display_hidden.png",
+        "window_visible": "d:\\github\\悬浮提示词工具开发\\tests\\.tmp\\obs_debug\\shots\\exclude_on_window_visible.png"
+      }
+    },
+    "click_off": {
+      "tag": "click_off",
+      "pos": [
+        1011,
+        531
+      ],
+      "settings_exclude": false,
+      "affinity_after_show": "0x0"
+    },
+    "off_after": {
+      "affinity": "0x0",
+      "float_rect": [
+        1177,
+        300,
+        1573,
+        854
+      ],
+      "backdrop_pixel": [
+        58,
+        110,
+        165
+      ],
+      "display_visible_vs_hidden": {
+        "size_ok": true,
+        "size": [
+          1920,
+          1080
+        ],
+        "region": [
+          1177,
+          300,
+          1573,
+          854
+        ],
+        "mean_abs_diff": 25.41,
+        "changed_ratio": 0.9769,
+        "samples": 54846
+      },
+      "window_source_stats": {
+        "size": [
+          1920,
+          1080
+        ],
+        "nonblack_ratio": 0.212,
+        "white_ratio": 0.0576,
+        "mean_luma": 31.5
+      },
+      "tips": {
+        "display_visible": "d:\\github\\悬浮提示词工具开发\\tests\\.tmp\\obs_debug\\shots\\off_after_display_visible.png",
+        "display_hidden": "d:\\github\\悬浮提示词工具开发\\tests\\.tmp\\obs_debug\\shots\\off_after_display_hidden.png",
+        "window_visible": "d:\\github\\悬浮提示词工具开发\\tests\\.tmp\\obs_debug\\shots\\off_after_window_visible.png"
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "T18",
+  "name": "打包 EXE 独立运行",
+  "ok": true,
+  "detail": "产物 D:\\github\\悬浮提示词工具开发\\dist\\FloatingTeleprompter\\FloatingTeleprompter.exe（主程序 8.64 MB），隔离 APPDATA=D:\\github\\悬浮提示词工具开发\\tests\\.tmp\\acc_exe\\appdata；首次启动到主窗口可见 2.284s；EXE 开启语音后工作集 158→307MB（+152MB，含 base 模型加载与麦克风采集启动，耗时 1.3s）；二次启动到主窗口可见 1.672s；F10 显示悬浮窗=True、置顶=True；EXE 语音加载=True（+152MB）；退出码=0/0",
+  "checks": {
+    "EXE 启动并显示主窗口（≤3s）": true,
+    "进程存活且为独立 EXE 进程": true,
+    "F10 全局热键在 EXE 中显示悬浮窗": true,
+    "悬浮窗为置顶窗口（WS_EX_TOPMOST）": true,
+    "再次 F10 悬浮窗隐藏": true,
+    "EXE 内语音跟随可加载模型并启动麦克风": true,
+    "关闭主窗口正常退出（退出码 0）": true,
+    "隔离 APPDATA 下生成 settings.json": true,
+    "退出后草稿仍存在且内容完整": true,
+    "EXE 二次启动可见（≤3s）": true,
+    "二次退出退出码 0": true
+  }
+}

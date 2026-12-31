@@ -1,0 +1,187 @@
+{
+  "long_chars": 52056,
+  "long_paragraphs": 644,
+  "results": [
+    {
+      "id": "T02",
+      "name": "文本粘贴（Ctrl+V）",
+      "ok": true,
+      "detail": "粘贴字符数=150，段落=6，状态栏=就绪 · 6 段 · 150 字"
+    },
+    {
+      "id": "T03",
+      "name": "TXT 导入（GB18030 自动识别）",
+      "ok": true,
+      "detail": "文本一致=True，recent_file=课程逐字稿_gb18030.txt，状态栏=已导入：课程逐字稿_gb18030.txt · 3 段 · 57 字"
+    },
+    {
+      "id": "T04",
+      "name": "Markdown 导入（转纯文本）",
+      "ok": true,
+      "detail": "字符数=91，段落=8，recent=课程提纲.md"
+    },
+    {
+      "id": "T05",
+      "name": "字体调整实时生效（面板步进）",
+      "ok": true,
+      "detail": "字号 24→25→24，文档字符格式 pixelSize 同步，段落数保持 6，文本未丢失"
+    },
+    {
+      "id": "T06",
+      "name": "行距调整实时生效",
+      "ok": true,
+      "detail": "行距 1.6→1.7→1.6，QTextBlockFormat.lineHeight()=160%→170%，单行高度 49.6→52.7px，文本未变"
+    },
+    {
+      "id": "T07",
+      "name": "段落间距独立控制（默认 0.6 倍行距，0.1 步进可调）",
+      "ok": true,
+      "detail": "默认段距=0.6（底边距=29.8px = 0.6×行高 49.6px，段间实际视觉间距=48.9px）；段距 0.6→0.7→0.8 时底边距=34.7/39.7px，每档增加≈5.0px（0.1×行高）"
+    },
+    {
+      "id": "T20",
+      "name": "字间距可调（像素，0.5 步进，默认 0.0）",
+      "ok": true,
+      "detail": "字距 0.0→0.5→1.0→0.0，字符格式 fontLetterSpacing=0.00→0.50，文本未变=True"
+    },
+    {
+      "id": "T12",
+      "name": "自动滚动可以暂停和恢复（开始/暂停按钮）",
+      "ok": true,
+      "detail": "开始后滚动条 0→18（650ms），暂停后保持 18，恢复后到 36；模式切换 手动/自动 正常"
+    },
+    {
+      "id": "T10",
+      "name": "窗口始终置顶（WS_EX_TOPMOST 可切换）",
+      "ok": true,
+      "detail": "默认 WS_EX_TOPMOST=True；取消置顶：设置关闭=True、WS_EX_TOPMOST 移除=True；重新置顶生效=True"
+    },
+    {
+      "id": "T16",
+      "name": "长文本（≥5 万中文字）正常显示",
+      "ok": true,
+      "detail": "字数=52056（非空白），段落=644；Ctrl+V 粘贴耗时=88ms；悬浮文档整篇重建耗时=98ms；滚动范围 max=150606px；进程内存=167.9MB"
+    },
+    {
+      "id": "T15",
+      "name": "精简模式可正常切换（进入隐藏主窗/Esc 退出）",
+      "ok": true,
+      "detail": "点击进入提词：主窗隐藏、悬浮窗可见=True、置顶=True；Esc 后主窗可见=True、悬浮窗隐藏=True"
+    },
+    {
+      "id": "T08",
+      "name": "无边框窗口自由拖动",
+      "ok": true,
+      "detail": "鼠标拖拽 (+50,+40) → 窗口位移 (+50,+40)，尺寸保持 620×420"
+    },
+    {
+      "id": "T09",
+      "name": "窗口自由调整尺寸（含最小尺寸约束）",
+      "ok": true,
+      "detail": "右下角拖动 (+80,+60) → 700×480；左上角拖动 (+40,+30) → 660×450 且位置 690,190（右下角固定 1350=1350）；极限缩小 → 280×160（最小 280×160）；缩放后文本段落完整=True"
+    },
+    {
+      "id": "T11",
+      "name": "手动滚动（滚轮/方向键/翻页/Home/End，流畅）",
+      "ok": true,
+      "detail": "滚轮↓ 0→446（动画中间采样 11 个不同位置），滚轮↑→298；Home=0，PageDown=312，Down=362，Up=312，PageUp=0，End=150626(max=150626)"
+    },
+    {
+      "id": "T13",
+      "name": "快捷键（全局 F8/F9/F10/Ctrl+↑↓ + 窗口内按键 + 冲突提示）",
+      "ok": true,
+      "detail": "F9→回顶 0；F8→运行中且滚动到 16px，再按 F8 暂停并保持 18px；Ctrl+↑ 24→25（文档字号 25），Ctrl+↓→24；F10 隐藏/显示悬浮窗正常；空格：切换匀速滚动正常（暂停/继续）；占用冲突检测=True，面板提示=True，窗口内回退生效且安全回到主窗口=True；恢复默认快捷键全部生效=True"
+    },
+    {
+      "id": "T17",
+      "name": "中文排版不重叠（多宽度/字号，含 5 万字全文）",
+      "ok": true,
+      "detail": "640px/24px：644 段 2576 行，行重叠 0，段距违例 0，最小段间 48.9px；420px/24px：644 段 3864 行，行重叠 0，段距违例 0，最小段间 48.9px；900px/24px：644 段 1932 行，行重叠 0，段距违例 0，最小段间 48.9px；640px/48px：644 段 4508 行，行重叠 0，段距违例 0，最小段间 99.8px；420px/48px：644 段 7728 行，行重叠 0，段距违例 0，最小段间 99.8px"
+    },
+    {
+      "id": "T19",
+      "name": "悬浮窗隐藏式悬停工具条（速度可调/匀速开关/× 返回编辑）",
+      "ok": true,
+      "detail": "鼠标移出隐藏=True、移入悬浮窗显现=True；速度 40→45→40，悬浮标签与主面板同步=True；▶ 开始匀速滚动=True，520ms 位移 27px，再点暂停=True；点击 ×：主窗可见=True、悬浮窗隐藏=True、软件仍运行=True、自动滚动已暂停=True"
+    },
+    {
+      "id": "T21",
+      "name": "右侧显示设置与左侧编辑区实时联动预览",
+      "ok": true,
+      "detail": "字号 24→25 编辑区同步=True；行距编辑区块格式 lineHeight=160% 同步=True；段距编辑区 bottomMargin 随 0.1×行高变化=True；字距编辑区默认字体 letterSpacing 0.0→0.5→0.0 同步=True；浅色配色联动（编辑区浅底深字、透明度合成）=True；恢复深色联动=True"
+    },
+    {
+      "id": "T22",
+      "name": "自动滚动速度下限 1 与低速细调（1–10 步进 1，以上步进 5）",
+      "ok": true,
+      "detail": "面板 10→1：设置/控制器/悬浮标签同步=True，减号按钮到下限禁用；悬浮工具条 1→2 低速 +1 且面板同步=True；10→15 高速 +5=True；恢复 40=True"
+    },
+    {
+      "id": "T23",
+      "name": "语音跟随全链路（采集→识别→匹配→平滑定位）",
+      "ok": true,
+      "detail": "开启语音：按钮即时“加载中…”=True，加载 1.40s 后 state=on；面板/悬浮按钮状态同步=True；麦克风采集已启动=True；模型=base/cpu/int8；语音A（今天我们主要讲三个内容）→ 识别“今天我们主要讲三颗内容。” 匹配第 3 段（分数 100.0，重试=False）→ 滚动到 46（期望 46，中部偏上 32%）=True；语音B（第二个内容是如何配合 Codex 完成代码审查与独立验收）→ 识别“为容是如何配合Codex完成代码审查与独立厌收。” 匹配第 5 段（分数 100.0，重试=False）→ 滚动 46→208（期望 208）=True；状态“语音跟随中 · 第 5 段（100）”=True；手动滚动接管进入 manual（停止采集）=True；点击悬浮窗 ↻ 以当前视口段落 1 重新同步恢复 on=True；悬浮条语音按钮暂停（保留模型、停止采集）=True，继续跟随=True；退出精简模式：state=off=True，模型 True→已卸载=True，面板/悬浮按钮回到“开启语音”=True；事件记录：states=['loading', 'on', 'manual', 'on', 'paused', 'on', 'off']，matches=[(2, 100.0), (4, 100.0)]"
+    },
+    {
+      "id": "T24",
+      "name": "鼠标穿透（F7 全局热键开关，WS_EX_TRANSPARENT 透传鼠标）",
+      "ok": true,
+      "detail": "初始关闭=True；F7 开启后 exStyle=0x80028（含 TRANSPARENT+LAYERED）、面板同步/提示 toast/隐藏工具条=True；再按 F7 解除 exStyle=0x80008=True；未进入提词时保护=True；热键 F7 注册=True（F7）"
+    },
+    {
+      "id": "T25",
+      "name": "录制隐藏（OBS 等屏幕捕获排除提词窗）",
+      "ok": true,
+      "detail": "抓屏与背景基线差异比例：开启前 95.56%，开启后 0.00%（提词窗从抓屏中消失=True），关闭后恢复 95.54%；affinity 0x0→0x11→0x0；设置/面板同步=True，恢复显示=True；隐藏时关闭→显示后 affinity=0x0（清除=True），隐藏时开启→显示后 affinity=0x11（重应用=True）"
+    },
+    {
+      "id": "T27",
+      "name": "不读文字标记（加粗 / 颜色 / 下划线，直播时间线提示）",
+      "ok": true,
+      "detail": "整行预设标记：编辑器 spans=[CueSpan(para=1, start=0, end=14, bold=True, underline=True, color='auto')]，悬浮窗同步（加粗+下划线+自动色 #FFC66D）=True；编辑器字符格式（加粗/下划线/自动色）=True；工具条 B/U 状态与状态栏提示=True；悬浮窗画面可见=True；局部自定义色：spans=[CueSpan(para=1, start=0, end=5, bold=True, underline=True, color='#FF6B6B'), CueSpan(para=1, start=5, end=14, bold=True, underline=True, color='auto')]，悬浮窗前缀 #FF6B6B / 后缀自动色=True；取消前缀加粗：spans=[CueSpan(para=1, start=0, end=5, bold=False, underline=True, color='#FF6B6B'), CueSpan(para=1, start=5, end=14, bold=True, underline=True, color='auto')]，工具栏 B 未选中=True，悬浮窗前缀/后缀样式=True；浅色适配：编辑区/悬浮窗自动色→#B45309/#B45309（自定义保持 #FF6B6B），恢复深色→#FFC66D；通过=True；持久化：draft_marks.json 存在=True，读回 2 段且与编辑器一致=True；清除标记：编辑器/悬浮窗标记清空、文本未变=True"
+    },
+    {
+      "id": "T28",
+      "name": "悬浮窗文字选择与复制（含 AI 提示词，纯文本）",
+      "ok": true,
+      "detail": "选字模式开关/提示=True；真实拖动选中“请把下面三点整理成朋友圈文案。…”=True，选字不移动窗口=True，选中提示=True；Ctrl+C 复制纯文本无 HTML=True；右键 FloatMenu 弹出=True，本段/全文/全选/取消选择=(True, True, True, True)；Shift+拖动选字（模式关）=True；双击选词=True；退出精简/隐藏复位=True，文本与标记未变=True"
+    },
+    {
+      "id": "T29",
+      "name": "悬浮窗 Markdown 原文高亮与复制保留 Markdown",
+      "ok": true,
+      "detail": "编辑区原文保留与样式=True；悬浮窗段落/高亮（标题放大、加粗、斜体、等宽代码、链接下划线、标记淡化）=True，无 CueSpan=True；Ctrl+A/Ctrl+C 剪贴板等于 Markdown 原文且无 HTML=True；右键复制本段保留语法=True；浅色切换重算=True；退出精简后文本不变=True"
+    },
+    {
+      "id": "T30",
+      "name": "悬浮状态四角拖动调整窗口尺寸（含选字模式优先缩放）",
+      "ok": true,
+      "detail": "选字模式开启下四角真实拖动：左上 660×450=True、右上 660×450=True、左下 660×450=True、右下 660×450=True；文本完整=True，角部缩放不被选字抢占=True，退出精简复位=True"
+    },
+    {
+      "id": "T26",
+      "name": "阅读位置优化（当前段位于视口中部偏上、长距离平滑限速）",
+      "ok": true,
+      "detail": "第 15 段：滚动条 3167（期望 3167，误差 0.2px）；段顶位于视口 32.0%（目标 32%，中部偏上）=True；200ms 位移 421px（2200px/s 限速内且未瞬跳）=True；总耗时 1.79s；自动滚动被定位暂停=True；重复定位不重滚动=True；无效段落返回 False=True"
+    },
+    {
+      "id": "T31",
+      "name": "草稿与稿件管理（多草稿 / 历史版本 / 最近导入文件）",
+      "ok": true,
+      "detail": "草稿菜单可见且含新建/重命名/删除/切换/历史版本/最近导入=True；新建草稿=True、空草稿复用=True；切换草稿（编辑区与落盘一致）=True；重命名=True；历史版本 4 份、对话框列表=True、预览与选择=True；恢复旧版本=True、恢复前内容已备份=True；删除当前草稿自动切换=True、最后一个草稿拒绝删除=True；最近导入文件去重置顶与重导入=True、菜单子项=True；drafts/index.json 与 draft.txt 镜像落盘=True"
+    },
+    {
+      "id": "X01",
+      "name": "空闲 CPU 占用",
+      "ok": true,
+      "detail": "3 秒内进程 CPU 时间 31.2ms，折合 1.04%（阈值 5%；主窗可见 + 5 万字编辑区光标重绘；精简模式稳定空闲实测 0.08%，无滚动定时器活动）"
+    },
+    {
+      "id": "X02",
+      "name": "清空文本 + 空文本保护 + Ctrl+Z 撤销",
+      "ok": true,
+      "detail": "清空成功=True；空文本点“进入提词”被拦截并提示=True；Ctrl+Z 恢复 5 万字=True"
+    }
+  ],
+  "failed": []
+}
