@@ -328,6 +328,7 @@ DevEco Studio 26.0 自带模拟器 `Mate 90 Pro`（HarmonyOS 7.0.0(26.0.1)，128
 
 - **许可证**：MIT License（见 [`LICENSE`](LICENSE)），Copyright (c) 2026 ghz98315。可自由使用、修改、分发与商用，请保留版权与许可声明。
 - **仓库**：<https://github.com/ghz98315/floating-teleprompter>（公开仓库，`main` 分支）。
+- **发布页**：<https://github.com/ghz98315/floating-teleprompter/releases/tag/v0.8.0>（附件：鸿蒙版未签 HAP 与本地自签 HAP 各 1 个；标签源码包已独立验证 192 项单测 OK 且可编译出同尺寸 HAP）。
 - **未入库内容**（见 `.gitignore`）：
   - 模型权重 `models/*/model.bin`（约 216MB）——用 `python scripts\fetch_models.py` 下载，或运行 `dist/FloatingTeleprompter` 自带模型；
   - 构建产物 `dist/`、`build/`、`harmony/dist/`、`harmony/entry/build/`、`harmony/.hvigor/`；
