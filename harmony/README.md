@@ -1,12 +1,12 @@
 # 轻量提词器 · 鸿蒙版（HarmonyOS NEXT · HAP）
 
-> 版本：v1.1.0（versionCode `1010000`） · 包名：`com.ghz98315.teleprompter` · 形态：Stage 模型 ArkTS / ArkUI 原生应用 · 许可证：MIT
+> 版本：v1.1.6（versionCode `1010600`） · 包名：`com.ghz98315.teleprompter` · 形态：Stage 模型 ArkTS / ArkUI 原生应用 · 许可证：MIT · 作者：ghz98315
 >
-> 桌面版（Windows，v0.7.0）的配套鸿蒙版本。**v1 聚焦「核心提词」**：编辑稿件 → 调排版参数 → 沉浸式全屏提词或悬浮小窗提词（可拖动、可缩放）+ 自动匀速滚动，其余高级能力（语音跟随、录制辅助等）规划在后续版本。
+> 桌面版（Windows，v0.7.0）的配套鸿蒙版本。**v1 聚焦「核心提词」**：编辑稿件 → 调排版参数 → 沉浸式全屏提词或悬浮小窗提词（系统小窗内可拖动移动、双指捏合缩放字号）+ 自动匀速滚动，其余高级能力（语音跟随、录制辅助等）规划在后续版本。
 
 ---
 
-## 1. 功能范围（v1.1.0 已实现）
+## 1. 功能范围（v1.1.6 已实现）
 
 | 模块 | 能力 |
 |---|---|
@@ -17,7 +17,7 @@
 | 提词页 | 沉浸式全屏（隐藏状态栏/导航栏、窗口透明底、保持常亮）；首段位于视口上方约 **26%**；段落列表按设置排版：字号、行距（`lineHeight = 字号 × 行距`）、段距（段末 `marginBottom = 字号 × 段距`）、字距（`letterSpacing`）、字重 Medium；顶部渐变遮罩 + **挖孔/状态栏避让**（`getWindowAvoidArea`） |
 | 自动滚动 | 16 ms 步进定时器（`ListScroller.scrollBy`，位移 = `速度 × dt / 1000`，`dt` 上限 200 ms 防跳变）；速度 **1–200 vp/s**，默认 40；**1–10 步进 1，10 以上步进 5**（与桌面版一致）；手指按下列表时暂停推进；滚到底自动停止并提示「已到末尾」 |
 | 提词页工具条 | 顶部固定行：`←`（返回编辑页）· `▶ / ⏸`（开始/暂停自动滚动）· `− 速度值 +` · `↻`（回到顶部）· `Aa`（设置面板）· **`⛶ / ▢`（悬浮切换，v1.1.0）**；没有文字 tap 时滚动/点击空白可隐藏或显示工具条 |
-| 悬浮提词（v1.1.0） | 提词页不再强制全屏：`⛶` 进入悬浮小窗（`recover()` 切悬浮窗态 → `resize()` 到记忆尺寸，默认屏宽 62% × 屏高 38%，右下角）→ `moveWindowTo` 定位；**工具条整体可拖动移动窗口**、**右下角 `⤡` 手柄拖动缩放**（宽度 30%–92% 屏宽、高度 22%–92% 屏高内钳制）；窗口尺寸与位置持久化（`float_w/h/x/y`），下次进入恢复；`▢` 或退出提词时 `maximize()` 回全屏。悬浮态背景按「背景不透明度」半透明；提词布局（首段 26%、尾部空白、顶部渐变、工具条位置）按窗口实际尺寸自适应 |
+| 悬浮提词（v1.1.x，真机验收通过） | 手机端走**系统多任务小窗**（多任务界面长按/拖拽提词器卡片进小窗）；小窗内：**顶部全宽拖动条**（工具条整行及其两侧空白）拖动移动窗口、**双指捏合 = 缩放字号**（12–64，实时生效）、**单击正文 = 显示/隐藏工具条**、系统标题栏原生拖动/关闭/最大化可用；悬浮态背景按「背景不透明度」半透明，提词布局（首段 26%、尾部空白、顶部渐变、工具条位置）按窗口实际尺寸自适应。桌面/平板自由多窗设备上另有应用侧入口：`⛶` 经 `recover()` → `resize()`（钳制 22%–100% 屏宽 / 16%–100% 屏高）→ `moveWindowTo`；尺寸位置持久化（`float_w/h/x/y`）；`▢` 回全屏 |
 | 设置面板（提词页内浮层） | 字号 16–48（默认 24，步进 1）· 行距 1.2–2.5（默认 1.6，步进 0.1）· 段距 0–2.0（默认 0.6，步进 0.1）· 字距 -2–10（默认 0，步进 0.5）· 滚动速度 1–200（默认 40）· 背景不透明度 20%–100%（默认 85%，**仅小窗模式生效**）· 主题 **深色**（`#1F1F1F` / `#FFFFFF`）或 **浅色**（`#F4F1EA` / `#1A1A1A`）·「完成」关闭 |
 | 持久化 | `@ohos.data.preferences`（库名 `teleprompter_settings`）：草稿文本、字号、行距、段距、字距、不透明度、速度、主题；启动恢复、变更 600 ms 防抖写入、退出（`onBackPress` / `aboutToDisappear`）立即 `flush` |
 | 窗口与返回键 | 返回键/手势分级处理：设置面板打开 → 关设置；提词中 → 退出提词回编辑页；编辑页 → 落盘后交给系统返回 |
@@ -33,7 +33,7 @@
 
 1. **为什么不是“跨应用悬浮窗”**：HarmonyOS NEXT 对第三方应用不开放全局悬浮窗权限（`ohos.permission.SYSTEM_FLOAT_WINDOW` 属系统级授权，普通应用无法申请）。因此鸿蒙版把提词做成**应用内沉浸式全屏提词**，同时 `module.json5` 声明 `supportWindowMode: ["fullscreen", "split", "floating"]`，**支持系统多任务小窗**；把小窗悬浮在笔记/相机/提词以外内容之上由系统多任务承担（用户从底部上滑进入多任务后点小窗按钮）。
 2. **小窗模式背景半透明**：通过 `window.on('windowSizeChange')` 比较当前窗口与屏幕尺寸，窗口面积小于屏幕 **92%** 时判定为小窗（`isFloating`）。小窗时提词背景按「背景不透明度」以 `#AARRGGBB` 合成半透明；全屏时背景固定不透明（此时滑块不参与绘制，面板内有文字说明）。文字始终不透明。
-5. **悬浮窗口的平台约束（v1.1.0）**：`resize / moveWindowTo` 仅在悬浮窗态生效；全屏态直接 `resize` 报 `1300002`，必须先 `recover()`（把主窗口从全屏/最大化/分屏恢复为悬浮窗，API 11+）。模拟器不支持应用浮窗态（`recover` 无效果），应用会降级为 Toast 提示；真机 HarmonyOS NEXT 支持自由窗口。若用户经由系统多任务手势进入小窗，应用同样按 `windowSizeChange` 自适应并显示缩放手柄。
+5. **悬浮窗口的平台约束（v1.1.x 真机实测结论）**：手机端第三方应用**无法程序化切换主窗窗口模式**——全屏态直接 `resize` 报 `1300002`，`recover()` 在手机上报 `801`（能力不支持，属 PC/平板自由多窗 API）；应用自建跨应用悬浮窗需 `FLOAT_VIEW` 权限（API 26 闪控窗），该权限为 system_basic 受限开放、普通调试 Profile 无 ACL 无法安装，故**未声明该权限**（闪控窗代码路径已预置于 `pages/PrompterFloat.ets`，未来拿到 ACL Profile 即可启用）。因此手机端悬浮提词的正式通道是**系统多任务小窗**：窗口几何由系统托管，应用侧只做内容自适应——小窗内 `resize` 连续调用会被系统回弹并破坏输入路由（实测整窗假死），`moveWindowTo` 可能被忽略，故 v1.1.4 起应用在小窗态不碰窗口几何（捏合改为字号级缩放，移动交由全宽拖动条与系统标题栏）；模拟器不支持自由多窗/小窗（`aa -W` 窗口参数被忽略），相关链路以真机为准。
 6. **滚动单位是 vp 而非 px**：`scrollBy` 接收 vp；速度滑块数值语义与桌面版一致（1–200），在不同密度设备上视觉速度略有差异。
 4. **配色与默认值完全对齐桌面版**：见上表与 `entry/src/main/ets/model/SettingsModel.ets` 的常量（`FONT_SIZE_* / LINE_SPACING_* / PARAGRAPH_* / LETTER_* / OPACITY_* / SPEED_* / THEME_* / DARK_* / LIGHT_*`）。
 
@@ -57,7 +57,8 @@ harmony/
 │     │  ├─ entrybackupability/EntryBackupAbility.ets
 │     │  ├─ model/SettingsModel.ets     参数范围/默认值、clamp、速度步进、颜色 alpha 合成（纯函数）
 │     │  ├─ model/TextModel.ets         段落解析、字数统计、字节解码（BOM/UTF-8/GB18030）
-│     │  └─ pages/Index.ets             唯一页面：编辑视图 / 提词视图 / 悬浮窗口控制 / 设置浮层 / Toast（约 1210 行）
+│     │  ├─ pages/Index.ets             主页面：编辑视图 / 提词视图 / 悬浮交互 / 设置浮层 / Toast（约 1520 行）
+│     │  └─ pages/PrompterFloat.ets     闪控窗（floatView）悬浮提词页（预置，待 FLOAT_VIEW ACL 后启用，约 480 行）
 │     └─ resources/base/                字符串、颜色、media（分层图标、startIcon）、profile（页面路由、备份配置）
 ├─ scripts/
 │  ├─ build_hap.py                      一键编译（可选本地自签）；中文路径自动切英文临时目录
@@ -107,7 +108,7 @@ python harmony\scripts\build_hap.py --release --sign
 # 2) 查看设备
 hdc list targets
 # 3) 安装并启动
-hdc install harmony\dist\teleprompter-harmony-1.1.0-debug-local-signed.hap
+hdc install harmony\dist\teleprompter-harmony-1.1.6-debug-local-signed.hap
 hdc shell aa start -a EntryAbility -b com.ghz98315.teleprompter
 ```
 
@@ -151,13 +152,23 @@ hdc shell aa start -a EntryAbility -b com.ghz98315.teleprompter
 
 **已知边界**：模拟器截图经 `Emulator.exe -instance "Mate 90 Pro" -screenshot` 获取；模拟器不支持应用浮窗态（`recover/resize` 返回 `1300002`，悬浮链路以真机为准）；未做平板/折叠屏分栏专项适配（`deviceTypes` 已含 tablet，仅按全屏逻辑运行）。
 
-**v1.1.0 悬浮缩放回归（模拟器，R 系列）**：进入提词后工具条含 `⛶` 按钮（`R1_toolbar_float_button.png`）；点击 `⛶` 在模拟器上按预期降级（Toast 提示 + 不崩溃 + 布局不变）；`←` 退出提词回编辑页正常、草稿持久化正常。真机（CRS-AL00，HarmonyOS 7.0.0.130）悬浮缩放链路待真机验收（华为签名 HAP 已就绪，见 §4.4）。
+**v1.1.x 悬浮链路（真机验收，CRS-AL00，HarmonyOS 7.0.0.130）**：华为签名 HAP（DevEco 自动签名材料 + hvigor 命令行产出）真机安装运行正常。真机验收结论：
+
+| 验证项 | 结果 |
+|---|---|
+| 全屏态 `⛶`（`recover()` 入口）在手机上报 `801`，按设计 Toast 降级引导多任务手势 | PASS（预期降级） |
+| 系统多任务小窗进入提词，`windowSizeChange` 判定浮窗态、布局自适应、背景半透明 | PASS（真机） |
+| 顶部全宽拖动条拖动移动窗口 | PASS（真机） |
+| 双指捏合缩放字号（连续多次不卡死） | PASS（真机，v1.1.3 修手势拆节点后） |
+| 单击正文切换工具条 | PASS（真机） |
+| 设置面板滑块拖动数值实时联动 | PASS（模拟器自动化回归：字号 34→41 实时刷新；v1.1.6 修 @Builder→@Component） |
+| 进程存活、无 JSCRASH（卡死根因 `Pan not READY, ST:DETECTING` 已修） | PASS（hilog 复核） |
 
 ---
 
 ## 6. 后续路线（建议）
 
-1. 真机悬浮缩放链路验收（`recover → resize → moveWindowTo`、拖动与 `⤡` 缩放手势、半透明背景）；
+1. 闪控窗（floatView，API 26）：在 AppGallery Connect 申请 `FLOAT_VIEW` ACL 调试/发布 Profile 后启用 `pages/PrompterFloat.ets`，实现应用自建、可自由拖拽缩放的跨应用悬浮窗；
 2. 语音跟随（接入 `@ohos.speechRecognizer` / 本地音频采集，需权限与用户授权说明）；
 3. 不读提示标记、Markdown 原文高亮（移植桌面版 `cue_marks` / `markdown_format` 纯逻辑到 ArkTS）；
 4. 多草稿与历史版本（`preferences` → 文件目录 `filesDir/drafts`）；
@@ -167,4 +178,4 @@ hdc shell aa start -a EntryAbility -b com.ghz98315.teleprompter
 
 ## 7. 许可证
 
-MIT License，见仓库根目录 [`LICENSE`](../LICENSE)。Copyright (c) 2026 ghz98315。
+MIT License，见仓库根目录 [`LICENSE`](../LICENSE)。Copyright (c) 2026 ghz98315（作者主页：<https://github.com/ghz98315>）。

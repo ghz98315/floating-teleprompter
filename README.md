@@ -1,6 +1,6 @@
 # 轻量悬浮提词器（Floating Teleprompter）
 
-> 版本：桌面版 v0.7.0 · **鸿蒙版 v1.0.0（HarmonyOS NEXT 原生 HAP，`harmony/`）**；桌面版覆盖第二阶段 · 本地语音跟随 + 第三阶段 · 录制辅助 + 不读提示标记 + 悬浮窗文字选择与复制 + Markdown 原文高亮与四角缩放 + 草稿与稿件管理（2026-12-31 修订） · 平台：Windows 10/11 x64 与 HarmonyOS NEXT · 技术栈：桌面 Python 3.12 + PySide6（Qt Widgets / QtMultimedia）+ QTextDocument + Faster-Whisper + RapidFuzz + 本地 JSON 配置；鸿蒙 ArkTS / ArkUI（Stage 模型） · 许可证：MIT
+> 版本：桌面版 v0.7.0 · **鸿蒙版 v1.1.6（HarmonyOS NEXT 原生 HAP，`harmony/`）**；桌面版覆盖第二阶段 · 本地语音跟随 + 第三阶段 · 录制辅助 + 不读提示标记 + 悬浮窗文字选择与复制 + Markdown 原文高亮与四角缩放 + 草稿与稿件管理（2026-12-31 修订） · 平台：Windows 10/11 x64 与 HarmonyOS NEXT · 技术栈：桌面 Python 3.12 + PySide6（Qt Widgets / QtMultimedia）+ QTextDocument + Faster-Whisper + RapidFuzz + 本地 JSON 配置；鸿蒙 ArkTS / ArkUI（Stage 模型） · 许可证：MIT
 
 > 本仓库包含两个可独立使用的版本：**Windows 桌面版**（功能完整，见 §1–§11）与**鸿蒙版**（核心提词，源码在 [`harmony/`](harmony/README.md)，见 §12）。开源发布与许可信息见 §13。
 
@@ -307,15 +307,15 @@ DevEco Studio 26.0 自带模拟器 `Mate 90 Pro`（HarmonyOS 7.0.0(26.0.1)，128
 
 ---
 
-## 12. 鸿蒙版（HarmonyOS NEXT，v1.1.0）
+## 12. 鸿蒙版（HarmonyOS NEXT，v1.1.6）
 
-鸿蒙版是桌面版的配套原生应用，源码位于 [`harmony/`](harmony/README.md)，包名 `com.ghz98315.teleprompter`，版本 `1.1.0`（versionCode `1010000`），`compatibleSdkVersion / targetSdkVersion = 5.0.0(12)`。
+鸿蒙版是桌面版的配套原生应用，源码位于 [`harmony/`](harmony/README.md)，包名 `com.ghz98315.teleprompter`，版本 `1.1.6`（versionCode `1010600`），`compatibleSdkVersion / targetSdkVersion = 5.0.0(12)`。
 
 - **v1 范围（核心提词闭环）**：
   - 编辑页：粘贴/输入逐字稿、`导入`（`DocumentViewPicker`，TXT/MD，上限 5MB，BOM→UTF-8→GB18030 自动解码）、`清空`（确认框）、`设置`、`开始提词 ▶`；状态行 `N 段 · M 字`（段落 = 非空行，字数 = 非空白字符，与桌面版同口径）。
   - 提词页：沉浸式全屏（隐藏系统栏、透明窗口底、常亮）；首段起始于视口约 26%；`List` 排版 `fontSize / lineHeight=字号×行距 / letterSpacing / marginBottom=字号×段距`；顶部渐变遮罩 + 挖孔/系统栏避让（`getWindowAvoidArea`）。
   - 工具条：`←` 返回编辑 · `▶/⏸` 自动滚动 · `− 速度 +` · `↻` 回顶 · `Aa` 设置浮层 · `⛶/▢` 悬浮切换。
-  - **悬浮提词（v1.1.0）**：`⛶` 进入悬浮小窗（`recover()` 切悬浮窗态 → `resize()` 记忆尺寸，默认屏宽 62% × 屏高 38% → `moveWindowTo` 右下角）；工具条拖动移动窗口、右下角 `⤡` 手柄拖动缩放（30%–92% 屏宽 / 22%–92% 屏高）；尺寸与位置持久化，下次恢复；`▢` 或退出提词 `maximize()` 回全屏；悬浮态背景半透明、布局按窗口尺寸自适应。
+  - **悬浮提词（v1.1.x，真机验收通过）**：手机端走**系统多任务小窗**（多任务界面把提词器卡片拖入小窗）；小窗内**顶部全宽拖动条**移动窗口、**双指捏合缩放字号**（12–64）、**单击正文切换工具条**、系统标题栏原生拖动/关闭；悬浮态背景半透明、布局按窗口尺寸自适应。桌面/平板自由多窗设备另有应用侧 `⛶` 入口（`recover→resize→moveWindowTo`，尺寸位置持久化，`▢` 回全屏）；不支持场景按设计 Toast 降级。平台约束与真机实测结论详见 [`harmony/README.md`](harmony/README.md) §2。
   - 设置浮层：字号 16–48（默认 24）、行距 1.2–2.5（1.6）、段距 0–2.0（0.6）、字距 -2–10（0）、速度 1–200（40，1–10 步进 1，>10 步进 5）、背景不透明度 20%–100%（85%）、深色 `#1F1F1F/#FFFFFF` 与浅色 `#F4F1EA/#1A1A1A`。
   - 自动滚动：16ms 定时器 `scrollBy(0, speed×dt/1000)`，`dt` 上限 200ms；手指触摸时暂停推进；滚动到底自动停止并提示「已到末尾」。
   - 持久化：`@ohos.data.preferences`（`teleprompter_settings`）保存草稿与 7 项设置，600ms 防抖 + 退出立即 `flush`；重启恢复。
@@ -328,8 +328,9 @@ DevEco Studio 26.0 自带模拟器 `Mate 90 Pro`（HarmonyOS 7.0.0(26.0.1)，128
 ## 13. 开源与许可
 
 - **许可证**：MIT License（见 [`LICENSE`](LICENSE)），Copyright (c) 2026 ghz98315。可自由使用、修改、分发与商用，请保留版权与许可声明。
+- **作者**：ghz98315（GitHub：<https://github.com/ghz98315>）。本项目由 WorkBuddy 辅助开发。
 - **仓库**：<https://github.com/ghz98315/floating-teleprompter>（公开仓库，`main` 分支）。
-- **发布页**：<https://github.com/ghz98315/floating-teleprompter/releases/tag/v0.8.0>（附件：鸿蒙版未签 HAP 与本地自签 HAP 各 1 个；标签源码包已独立验证 192 项单测 OK 且可编译出同尺寸 HAP）。
+- **发布页**：<https://github.com/ghz98315/floating-teleprompter/releases/tag/v0.9.0>（附件：鸿蒙版未签名 HAP；标签源码包已独立验证 192 项单测 OK 且可编译出同尺寸 HAP）。
 - **未入库内容**（见 `.gitignore`）：
   - 模型权重 `models/*/model.bin`（约 216MB）——用 `python scripts\fetch_models.py` 下载，或运行 `dist/FloatingTeleprompter` 自带模型；
   - 构建产物 `dist/`、`build/`、`harmony/dist/`、`harmony/entry/build/`、`harmony/.hvigor/`；

@@ -1,6 +1,6 @@
 # 更新日志（CHANGELOG）
 
-本项目遵循语义化版本号；当前版本为 **v0.8.0**（桌面版 v0.7.0 功能不变 + 新增鸿蒙版 v1.0.0 + 开源发布）。
+本项目遵循语义化版本号；当前版本为 **v0.9.0**（桌面版 v0.7.0 功能不变 + 鸿蒙版 v1.1.6 悬浮提词真机验收闭环）。
 
 ## [0.9.0] - 2026-12-31
 
@@ -17,6 +17,17 @@
 - 版本：`AppScope/app.json5` `versionName 1.1.0` / `versionCode 1010000`。
 - 测试：模拟器回归 R1（`⛶` 按钮存在、点击按预期降级、退出提词正常、草稿持久化）；真机悬浮链路（recover/缩放/拖动/半透明）待真机连接后验收。
 - 构建链路升级：真机签名 HAP 可完全命令行构建——DevEco 自动签名材料（`~/.ohos/config/default_tp_harmony_real_*.p7b` 等）生成后，hvigor 会读取工程内 `.sign/sign-config.json5`（优先于 `build-profile.json5`），在英文路径副本上 `hvigorw assembleHap` 即产出真机可装签名包（`harmony/dist/teleprompter-harmony-1.1.0-debug-device-signed.hap`，573,599 字节），无需每次打开 IDE。
+
+### 迭代：鸿蒙版 v1.1.1 → v1.1.6（真机验收驱动的悬浮链路完善）
+
+真机（CRS-AL00，HarmonyOS 7.0.0.130）逐轮实测后收敛出悬浮提词的最终形态：
+
+- **v1.1.1（闪控窗通道与权限）**：实现 API 26 闪控窗（`floatView`）悬浮页 `pages/PrompterFloat.ets`；实测 `ohos.permission.FLOAT_VIEW` 属 system_basic 受限开放权限，普通调试 Profile 无 ACL 时安装被拒（`9568289`），遂移除权限声明（代码路径保留，待 AGC 申请 ACL 后启用）。
+- **v1.1.2 → v1.1.3（手势与卡死修复）**：浮窗态新增全内容手势层（单指拖动移动窗口、双指捏合缩放、单击切换工具条）；真机定位「第二次操作卡死」根因为 `GestureGroup(Parallel)` 中单指 Pan 收到双指后识别器卡死（hilog `Pan not READY, ST:DETECTING`）——把 Pan 与 Pinch 拆到不同节点、`resize` 节流 100ms、浮窗判定加滞回，卡死消除。
+- **v1.1.4（顺应系统托管）**：实测系统小窗内应用侧 `resize` 连续调用会被系统回弹并破坏输入路由（整窗假死），`moveWindowTo` 亦可能被忽略——小窗态应用不再碰窗口几何，**捏合改为字号级缩放**（12–64，永不卡死），`⤡` 手柄仅在应用自建浮窗（PC/2-in-1）显示。
+- **v1.1.5（全宽拖动条）**：工具条按钮抽为 `@Builder`，浮窗态外包全宽拖动条——从窗口顶边到工具条底部整块区域均可拖动移动窗口（回应「整个标题栏都能拖动」）。
+- **v1.1.6（设置滑块修复）**：设置面板 `SliderRow` 由 @Builder 按值传参改为 `@Component + @Prop` 自定义组件，修复拖动滑块时数值不联动；模拟器自动化回归验证字号 34→41 实时刷新。
+- 终版：`versionName 1.1.6` / `versionCode 1010600`；`Index.ets` 约 1,520 行 + `PrompterFloat.ets` 约 480 行；真机验收清单见 `harmony/README.md` §5。
 
 ## [0.8.0] - 2026-12-31
 

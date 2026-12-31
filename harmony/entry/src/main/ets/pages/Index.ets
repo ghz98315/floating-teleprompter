@@ -1,7 +1,7 @@
-import { common } from '@kit.AbilityKit';
+import { abilityAccessCtrl, bundleManager, common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { fileIo, picker } from '@kit.CoreFileKit';
-import { display, window } from '@kit.ArkUI';
+import { display, floatView, window } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import {
@@ -36,6 +36,43 @@ import {
 } from '../model/SettingsModel';
 import { countChars, decodeTextBytes, parseParagraphs } from '../model/TextModel';
 
+/** 设置面板滑块行：@Prop 随父组件状态同步，拖动时数值与滑块位置实时刷新 */
+@Component
+struct SliderRow {
+  @Prop label: string = '';
+  @Prop valueText: string = '';
+  @Prop value: number = 0;
+  @Prop min: number = 0;
+  @Prop max: number = 0;
+  @Prop step: number = 1;
+  onChange: (v: number) => void = (_v: number) => {};
+
+  build() {
+    Column() {
+      Row() {
+        Text(this.label)
+          .fontSize(14)
+          .fontColor('#E8EAED')
+        Blank()
+        Text(this.valueText)
+          .fontSize(13)
+          .fontColor('#9AA0A6')
+      }
+      .width('100%')
+
+      Slider({ value: this.value, min: this.min, max: this.max, step: this.step, style: SliderStyle.OutSet })
+        .width('100%')
+        .blockColor('#FFFFFF')
+        .trackColor('#3A3F4B')
+        .selectedColor(ACCENT)
+        .onChange((v: number) => {
+          this.onChange(v);
+        })
+    }
+    .width('100%')
+  }
+}
+
 const DOMAIN = 0x0000;
 const TAG = 'Teleprompter';
 const PREF_NAME = 'teleprompter_settings';
@@ -64,9 +101,9 @@ const BOTTOM_TAIL_RATIO = 0.6;
 const FLOAT_DEFAULT_W_RATIO = 0.62;
 const FLOAT_DEFAULT_H_RATIO = 0.38;
 const FLOAT_MARGIN_VP = 12;
-const FLOAT_MIN_W_RATIO = 0.30;
-const FLOAT_MIN_H_RATIO = 0.22;
-const FLOAT_MAX_RATIO = 0.92;
+const FLOAT_MIN_W_RATIO = 0.22;
+const FLOAT_MIN_H_RATIO = 0.16;
+const FLOAT_MAX_RATIO = 1.0;
 
 @Entry
 @Component
@@ -110,6 +147,12 @@ struct Index {
   private floatX: number = -1;
   private floatY: number = -1;
   private dragStartRect: window.Rect | null = null;
+  private lastWinResizeMs: number = 0; // resize 节流：避免逐帧调用冲垮系统小窗会话
+  private pinchStartFont: number = 16; // 捏合起始字号（内容级缩放基准）
+  // 闪控窗（API 26 floatView）：真机悬浮提词的正式通道
+  private floatViewCtrl: floatView.FloatViewController | null = null;
+  @State floatViewActive: boolean = false;
+  private floatViewStateCb: ((info: floatView.FloatViewStateChangeInfo) => void) | null = null;
   @State topInsetVp: number = 0;
 
   // ================= 生命周期 =================
@@ -225,7 +268,14 @@ struct Index {
 
   private updateFloating(width: number, height: number): void {
     if (this.screenWidthPx > 0 && this.screenHeightPx > 0) {
-      this.isFloating = width < this.screenWidthPx * 0.92 || height < this.screenHeightPx * 0.92;
+      const wRatio = width / this.screenWidthPx;
+      const hRatio = height / this.screenHeightPx;
+      if (this.isFloating) {
+        // 已在浮窗态：仅当恢复到接近全屏才退出（滞回，避免边界抖动导致手势层闪烁）
+        this.isFloating = !(wRatio >= 0.98 && hRatio >= 0.98);
+      } else {
+        this.isFloating = wRatio < 0.92 || hRatio < 0.92;
+      }
     }
     if (this.screenDensity > 0) {
       this.winWidthVp = width / this.screenDensity;
@@ -533,7 +583,132 @@ struct Index {
     return Math.min(Math.max(Math.round(h), lo), hi);
   }
 
+  /** 申请 FLOAT_VIEW 动态权限（user_grant）：已授权直接通过，否则弹系统授权框 */
+  private async requestFloatViewPermission(): Promise<boolean> {
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      const atManager = abilityAccessCtrl.createAtManager();
+      try {
+        const info = bundleManager.getBundleInfoForSelfSync(
+          bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION);
+        const status = await atManager.checkAccessToken(
+          info.appInfo.accessTokenId, 'ohos.permission.FLOAT_VIEW');
+        if (status === abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED) {
+          return true;
+        }
+      } catch (e) {
+        // 尚未授权过，继续走弹窗申请
+      }
+      const result = await atManager.requestPermissionsFromUser(ctx, ['ohos.permission.FLOAT_VIEW']);
+      const results = result?.authResults ?? [];
+      return results.length > 0 && results.every((r: number) => r === 0);
+    } catch (e) {
+      hilog.warn(DOMAIN, TAG, 'request FLOAT_VIEW failed: %{public}s', JSON.stringify(e));
+      return false;
+    }
+  }
+
+  /** 闪控窗状态回调：STARTED 记激活；STOPPED 清理句柄 */
+  private onFloatViewState(info: floatView.FloatViewStateChangeInfo): void {
+    hilog.info(DOMAIN, TAG, 'floatView state: %{public}d', info.state);
+    if (info.state === floatView.FloatViewState.STARTED) {
+      this.floatViewActive = true;
+      this.showToast('悬浮提词已开启，可回到桌面或其他应用使用');
+      return;
+    }
+    if (info.state === floatView.FloatViewState.STOPPED) {
+      this.floatViewActive = false;
+      const ctrl = this.floatViewCtrl;
+      const cb = this.floatViewStateCb;
+      this.floatViewCtrl = null;
+      this.floatViewStateCb = null;
+      if (ctrl && cb) {
+        try {
+          ctrl.offStateChange(cb);
+        } catch (e) {
+          hilog.warn(DOMAIN, TAG, 'floatView offStateChange failed');
+        }
+      }
+      this.showToast('悬浮提词已关闭');
+    }
+  }
+
+  /**
+   * 闪控窗路径（API 26 真机）：探测 → 授权 → create → 尺寸钳制 → 挂悬浮页 → start。
+   * 设备不支持返回 false（转走主窗 recover 路径）；授权拒绝或启动失败返回 true（不再降级）。
+   */
+  private async enterFloatViewWindow(): Promise<boolean> {
+    if (this.floatViewCtrl || this.floatViewActive) {
+      this.showToast('悬浮提词已在运行');
+      return true;
+    }
+    try {
+      if (!floatView.isFloatViewEnabled()) {
+        return false;
+      }
+    } catch (e) {
+      return false;
+    }
+    const granted = await this.requestFloatViewPermission();
+    if (!granted) {
+      // 未声明 ACL 或用户拒绝：转走主窗 recover 路径（多任务手势引导）
+      hilog.warn(DOMAIN, TAG, 'FLOAT_VIEW not granted, fallback');
+      return false;
+    }
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      const config: floatView.FloatViewConfiguration = {
+        context: ctx,
+        templateType: floatView.FloatViewTemplateType.ROUNDED_RECTANGLE
+      };
+      const ctrl = await floatView.create(config);
+      this.floatViewCtrl = ctrl;
+      const density = this.screenDensity > 0 ? this.screenDensity : 3;
+      const sw = this.screenWidthPx > 0 ? this.screenWidthPx : Math.round(360 * density);
+      const sh = this.screenHeightPx > 0 ? this.screenHeightPx : Math.round(800 * density);
+      let w = this.floatW > 0 ? this.floatW : Math.round(sw * FLOAT_DEFAULT_W_RATIO);
+      let h = this.floatH > 0 ? this.floatH : Math.round(sh * FLOAT_DEFAULT_H_RATIO);
+      try {
+        const limits = floatView.getFloatViewLimits(floatView.FloatViewTemplateType.ROUNDED_RECTANGLE);
+        const minW = limits.minSize.width > 0 ? limits.minSize.width : 240;
+        const minH = limits.minSize.height > 0 ? limits.minSize.height : 200;
+        const maxW = limits.maxSize.width > 0 ? limits.maxSize.width : sw;
+        const maxH = limits.maxSize.height > 0 ? limits.maxSize.height : sh;
+        w = Math.min(Math.max(w, minW), maxW);
+        h = Math.min(Math.max(h, minH), maxH);
+      } catch (e) {
+        w = Math.max(240, Math.min(w, sw));
+        h = Math.max(200, Math.min(h, sh));
+      }
+      const size: window.Size = { width: Math.round(w), height: Math.round(h) };
+      await ctrl.setWindowSize(size);
+      await ctrl.setUIContext('pages/PrompterFloat');
+      const cb = (info: floatView.FloatViewStateChangeInfo): void => {
+        this.onFloatViewState(info);
+      };
+      ctrl.onStateChange(cb);
+      this.floatViewStateCb = cb;
+      await ctrl.start();
+      this.floatW = size.width;
+      this.floatH = size.height;
+      this.scheduleSave();
+      return true;
+    } catch (err) {
+      hilog.warn(DOMAIN, TAG, 'floatView enter failed: %{public}s', JSON.stringify(err));
+      this.floatViewCtrl = null;
+      this.floatViewStateCb = null;
+      this.floatViewActive = false;
+      return false;
+    }
+  }
+
   private async enterFloatPrompter(): Promise<void> {
+    // 路径 1：闪控窗（API 26 真机悬浮，系统托管拖动/缩放/关闭）
+    const floatOk = await this.enterFloatViewWindow();
+    if (floatOk) {
+      return;
+    }
+    // 路径 2：主窗自由多窗 recover（平板/PC）；不支持则降级 Toast
     const win = this.mainWin;
     if (!win) {
       return;
@@ -580,7 +755,7 @@ struct Index {
       const floating = !!rect && this.screenWidthPx > 0 &&
         (rect.width < this.screenWidthPx * 0.92 || rect.height < this.screenHeightPx * 0.92);
       if (!floating) {
-        this.showToast('当前系统不支持悬浮窗口，请通过系统多任务手势进入小窗');
+        this.showToast('请从多任务界面长按本应用卡片，选择「悬浮窗」进入小窗提词');
         return;
       }
       this.isFloatMode = true;
@@ -599,6 +774,17 @@ struct Index {
   }
 
   private async exitFloatPrompter(): Promise<void> {
+    // 闪控窗运行中：关闭闪控窗，主窗保持原状（状态回调里清理句柄）
+    if (this.floatViewCtrl) {
+      try {
+        this.floatViewCtrl.stop().catch((err: BusinessError) => {
+          hilog.warn(DOMAIN, TAG, 'floatView stop failed: %{public}s', JSON.stringify(err));
+        });
+      } catch (e) {
+        hilog.warn(DOMAIN, TAG, 'floatView stop throw');
+      }
+      return;
+    }
     const win = this.mainWin;
     if (!win) {
       return;
@@ -620,7 +806,7 @@ struct Index {
   }
 
   private toggleFloatPrompter(): void {
-    if (this.isFloatMode) {
+    if (this.isFloatMode || this.floatViewActive || this.floatViewCtrl) {
       this.exitFloatPrompter();
     } else {
       this.enterFloatPrompter();
@@ -629,7 +815,7 @@ struct Index {
 
   private onFloatGestureStart(): void {
     const win = this.mainWin;
-    if (!win || !this.isFloatMode) {
+    if (!win || (!this.isFloatMode && !this.isFloating)) {
       return;
     }
     try {
@@ -639,10 +825,10 @@ struct Index {
     }
   }
 
-  /** 工具条拖动：移动窗口位置 */
+  /** 工具条拖动：移动窗口位置（应用内悬浮态或系统自由窗口态均可用） */
   private onToolbarDragUpdate(event: GestureEvent): void {
     const win = this.mainWin;
-    if (!win || !this.isFloatMode || !this.dragStartRect) {
+    if (!win || (!this.isFloatMode && !this.isFloating) || !this.dragStartRect) {
       return;
     }
     const sw = this.screenWidthPx;
@@ -658,12 +844,16 @@ struct Index {
     }
   }
 
-  /** 右下角手柄拖动：缩放窗口 */
+  /** 右下角手柄拖动：缩放窗口（仅应用自建悬浮窗态；系统小窗由系统托管，禁止调 resize） */
   private onCornerResizeUpdate(event: GestureEvent): void {
     const win = this.mainWin;
     if (!win || !this.isFloatMode || !this.dragStartRect) {
       return;
     }
+    if (Date.now() - this.lastWinResizeMs < 100) {
+      return;
+    }
+    this.lastWinResizeMs = Date.now();
     const dx = Math.round(event.offsetX * this.screenDensity);
     const dy = Math.round(event.offsetY * this.screenDensity);
     const w = this.clampFloatW(this.dragStartRect.width + dx);
@@ -675,9 +865,19 @@ struct Index {
     }
   }
 
+  /** 双指捏合：内容级缩放（改字号）。系统小窗的窗口几何由系统托管，应用调 resize 会破坏输入路由导致假死，故不再缩窗口 */
+  private onPinchResizeUpdate(event: GestureEvent): void {
+    if (!this.isFloatMode && !this.isFloating) {
+      return;
+    }
+    const size = Math.round(this.pinchStartFont * event.scale);
+    this.fontSize = Math.min(64, Math.max(12, size));
+    this.scheduleSave();
+  }
+
   private onFloatGestureEnd(): void {
     const win = this.mainWin;
-    if (win && this.isFloatMode) {
+    if (win && (this.isFloatMode || this.isFloating)) {
       try {
         const r = win.getWindowProperties().windowRect;
         this.floatW = r.width;
@@ -898,6 +1098,85 @@ struct Index {
   }
 
   @Builder
+  ToolbarButtons() {
+    Button('←')
+      .fontSize(16)
+      .height(38)
+      .width(44)
+      .padding(0)
+      .backgroundColor('#33000000')
+      .fontColor('#FFFFFF')
+      .onClick(() => {
+        this.exitPrompter();
+      })
+    Button(this.playing ? '⏸' : '▶')
+      .fontSize(16)
+      .height(38)
+      .width(44)
+      .padding(0)
+      .backgroundColor('#33000000')
+      .fontColor('#FFFFFF')
+      .onClick(() => {
+        this.togglePlay();
+      })
+    Button('−')
+      .fontSize(18)
+      .height(38)
+      .width(40)
+      .padding(0)
+      .backgroundColor('#33000000')
+      .fontColor('#FFFFFF')
+      .onClick(() => {
+        this.adjustSpeed(-1);
+      })
+    Text(`${this.speed}`)
+      .fontSize(14)
+      .fontColor('#FFFFFF')
+      .width(34)
+      .textAlign(TextAlign.Center)
+    Button('+')
+      .fontSize(18)
+      .height(38)
+      .width(40)
+      .padding(0)
+      .backgroundColor('#33000000')
+      .fontColor('#FFFFFF')
+      .onClick(() => {
+        this.adjustSpeed(1);
+      })
+    Button('↻')
+      .fontSize(16)
+      .height(38)
+      .width(44)
+      .padding(0)
+      .backgroundColor('#33000000')
+      .fontColor('#FFFFFF')
+      .onClick(() => {
+        this.resetTop();
+      })
+    Button('Aa')
+      .fontSize(15)
+      .height(38)
+      .width(46)
+      .padding(0)
+      .backgroundColor('#33000000')
+      .fontColor('#FFFFFF')
+      .onClick(() => {
+        this.showSettings = true;
+      })
+    Button(this.isFloatMode || this.floatViewActive ? '▢' : '⛶')
+      .fontSize(15)
+      .height(38)
+      .width(44)
+      .padding(0)
+      .backgroundColor(this.isFloatMode ? ACCENT : '#33000000')
+      .fontColor('#FFFFFF')
+      .onClick(() => {
+        this.toggleFloatPrompter();
+      })
+  }
+
+  @Builder
   PrompterView() {
     Stack({ alignContent: Alignment.Top }) {
       List({ scroller: this.scroller }) {
@@ -955,112 +1234,88 @@ struct Index {
         })
         .hitTestBehavior(HitTestMode.None)
 
-      if (this.showToolbar) {
-        Row({ space: 4 }) {
-          Button('←')
-            .fontSize(16)
-            .height(38)
-            .width(44)
-            .padding(0)
-            .backgroundColor('#33000000')
-            .fontColor('#FFFFFF')
-            .onClick(() => {
-              this.exitPrompter();
-            })
-          Button(this.playing ? '⏸' : '▶')
-            .fontSize(16)
-            .height(38)
-            .width(44)
-            .padding(0)
-            .backgroundColor('#33000000')
-            .fontColor('#FFFFFF')
-            .onClick(() => {
-              this.togglePlay();
-            })
-          Button('−')
-            .fontSize(18)
-            .height(38)
-            .width(40)
-            .padding(0)
-            .backgroundColor('#33000000')
-            .fontColor('#FFFFFF')
-            .onClick(() => {
-              this.adjustSpeed(-1);
-            })
-          Text(`${this.speed}`)
-            .fontSize(14)
-            .fontColor('#FFFFFF')
-            .width(34)
-            .textAlign(TextAlign.Center)
-          Button('+')
-            .fontSize(18)
-            .height(38)
-            .width(40)
-            .padding(0)
-            .backgroundColor('#33000000')
-            .fontColor('#FFFFFF')
-            .onClick(() => {
-              this.adjustSpeed(1);
-            })
-          Button('↻')
-            .fontSize(16)
-            .height(38)
-            .width(44)
-            .padding(0)
-            .backgroundColor('#33000000')
-            .fontColor('#FFFFFF')
-            .onClick(() => {
-              this.resetTop();
-            })
-          Button('Aa')
-            .fontSize(15)
-            .height(38)
-            .width(46)
-            .padding(0)
-            .backgroundColor('#33000000')
-            .fontColor('#FFFFFF')
-            .onClick(() => {
-              this.showSettings = true;
-            })
-          Button(this.isFloatMode ? '▢' : '⛶')
-            .fontSize(15)
-            .height(38)
-            .width(44)
-            .padding(0)
-            .backgroundColor(this.isFloatMode ? ACCENT : '#33000000')
-            .fontColor('#FFFFFF')
-            .onClick(() => {
-              this.toggleFloatPrompter();
-            })
-        }
-        .padding({ left: 8, right: 8, top: 6, bottom: 6 })
-        .backgroundColor('#99000000')
-        .borderRadius(22)
-        .margin({ top: this.toolbarTopVp() })
-        .gesture(PanGesture({ fingers: 1, direction: PanDirection.All })
-          .onActionStart(() => {
-            this.onFloatGestureStart();
+      // 浮窗态：内容手势层——单指拖动移动窗口、单击切换工具条
+      // 注意：Pan 与 Pinch 必须挂在不同节点（GestureGroup 并行组会让 Pan 识别器卡死在 DETECTING）
+      if (this.isFloating || this.isFloatMode) {
+        Column()
+          .width('100%')
+          .height('100%')
+          .onTouch((event: TouchEvent) => {
+            this.onPrompterTouch(event);
           })
-          .onActionUpdate((event: GestureEvent) => {
-            this.onToolbarDragUpdate(event);
+          .onClick(() => {
+            this.showToolbar = !this.showToolbar;
           })
-          .onActionEnd(() => {
-            this.onFloatGestureEnd();
-          }))
+          .gesture(PanGesture({ fingers: 1, direction: PanDirection.All })
+            .onActionStart(() => {
+              this.onFloatGestureStart();
+            })
+            .onActionUpdate((event: GestureEvent) => {
+              this.onToolbarDragUpdate(event);
+            })
+            .onActionEnd(() => {
+              this.onFloatGestureEnd();
+            }))
       }
 
-      if (this.isFloating) {
+      if (this.showToolbar) {
+        if (this.isFloating || this.isFloatMode) {
+          // 浮窗态：全宽拖动条——从窗口顶边到工具条底部整块区域都能拖动窗口
+          Column() {
+            Row({ space: 4 }) {
+              this.ToolbarButtons()
+            }
+            .padding({ left: 8, right: 8, top: 6, bottom: 6 })
+            .backgroundColor('#99000000')
+            .borderRadius(22)
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Center)
+          .padding({ top: this.toolbarTopVp(), bottom: 6 })
+          .gesture(PanGesture({ fingers: 1, direction: PanDirection.All })
+            .onActionStart(() => {
+              this.onFloatGestureStart();
+            })
+            .onActionUpdate((event: GestureEvent) => {
+              this.onToolbarDragUpdate(event);
+            })
+            .onActionEnd(() => {
+              this.onFloatGestureEnd();
+            }))
+        } else {
+          Row({ space: 4 }) {
+            this.ToolbarButtons()
+          }
+          .padding({ left: 8, right: 8, top: 6, bottom: 6 })
+          .backgroundColor('#99000000')
+          .borderRadius(22)
+          .margin({ top: this.toolbarTopVp() })
+          .gesture(PanGesture({ fingers: 1, direction: PanDirection.All })
+            .onActionStart(() => {
+              this.onFloatGestureStart();
+            })
+            .onActionUpdate((event: GestureEvent) => {
+              this.onToolbarDragUpdate(event);
+            })
+            .onActionEnd(() => {
+              this.onFloatGestureEnd();
+            }))
+        }
+      }
+
+      // ⤡ 手柄仅在应用自建悬浮窗态显示；系统小窗的缩放由系统托管（拖窗口边角），应用不可调 resize
+      if (this.isFloatMode) {
         Column() {
           Text('⤡')
-            .fontSize(15)
+            .fontSize(18)
             .fontColor('#FFFFFF')
         }
-        .width(34)
-        .height(34)
-        .borderRadius(17)
+        .width(48)
+        .height(48)
+        .borderRadius(24)
         .backgroundColor('#66000000')
         .justifyContent(FlexAlign.Center)
-        .position({ x: this.winWidthVp - 44, y: this.winHeightVp - 54 })
+        .position({ x: this.winWidthVp - 58, y: this.winHeightVp - 68 })
         .gesture(PanGesture({ fingers: 1, direction: PanDirection.All })
           .onActionStart(() => {
             this.onFloatGestureStart();
@@ -1075,6 +1330,14 @@ struct Index {
     }
     .width('100%')
     .height('100%')
+    // 双指捏合缩放字号：挂在页面根节点（与内容层 Pan 不同节点，避免识别器互相卡死）
+    .gesture(PinchGesture({ fingers: 2 })
+      .onActionStart(() => {
+        this.pinchStartFont = this.fontSize;
+      })
+      .onActionUpdate((event: GestureEvent) => {
+        this.onPinchResizeUpdate(event);
+      }))
   }
 
   @Builder
@@ -1111,36 +1374,78 @@ struct Index {
 
         Scroll() {
           Column({ space: 12 }) {
-            this.SliderRow('字号', `${Math.round(this.fontSize)}`, this.fontSize,
-              FONT_SIZE_MIN, FONT_SIZE_MAX, 1, (v: number) => {
+            SliderRow({
+              label: '字号',
+              valueText: `${Math.round(this.fontSize)}`,
+              value: this.fontSize,
+              min: FONT_SIZE_MIN,
+              max: FONT_SIZE_MAX,
+              step: 1,
+              onChange: (v: number) => {
                 this.fontSize = Math.round(v);
                 this.scheduleSave();
-              })
-            this.SliderRow('行距', this.lineSpacing.toFixed(1), this.lineSpacing,
-              LINE_SPACING_MIN, LINE_SPACING_MAX, 0.1, (v: number) => {
+              }
+            })
+            SliderRow({
+              label: '行距',
+              valueText: this.lineSpacing.toFixed(1),
+              value: this.lineSpacing,
+              min: LINE_SPACING_MIN,
+              max: LINE_SPACING_MAX,
+              step: 0.1,
+              onChange: (v: number) => {
                 this.lineSpacing = Math.round(v * 10) / 10;
                 this.scheduleSave();
-              })
-            this.SliderRow('段距', this.paraSpacing.toFixed(1), this.paraSpacing,
-              PARAGRAPH_MIN, PARAGRAPH_MAX, 0.1, (v: number) => {
+              }
+            })
+            SliderRow({
+              label: '段距',
+              valueText: this.paraSpacing.toFixed(1),
+              value: this.paraSpacing,
+              min: PARAGRAPH_MIN,
+              max: PARAGRAPH_MAX,
+              step: 0.1,
+              onChange: (v: number) => {
                 this.paraSpacing = Math.round(v * 10) / 10;
                 this.scheduleSave();
-              })
-            this.SliderRow('字距', this.letterSpacing.toFixed(1), this.letterSpacing,
-              LETTER_SPACING_MIN, LETTER_SPACING_MAX, 0.5, (v: number) => {
+              }
+            })
+            SliderRow({
+              label: '字距',
+              valueText: this.letterSpacing.toFixed(1),
+              value: this.letterSpacing,
+              min: LETTER_SPACING_MIN,
+              max: LETTER_SPACING_MAX,
+              step: 0.5,
+              onChange: (v: number) => {
                 this.letterSpacing = Math.round(v * 10) / 10;
                 this.scheduleSave();
-              })
-            this.SliderRow('滚动速度 (vp/s)', `${this.speed}`, this.speed,
-              SPEED_MIN, SPEED_MAX, 1, (v: number) => {
+              }
+            })
+            SliderRow({
+              label: '滚动速度 (vp/s)',
+              valueText: `${this.speed}`,
+              value: this.speed,
+              min: SPEED_MIN,
+              max: SPEED_MAX,
+              step: 1,
+              onChange: (v: number) => {
                 this.speed = Math.round(v);
                 this.scheduleSave();
-              })
-            this.SliderRow('背景不透明度 (%)', `${this.bgOpacity}`, this.bgOpacity,
-              OPACITY_MIN, OPACITY_MAX, 5, (v: number) => {
+              }
+            })
+            SliderRow({
+              label: '背景不透明度 (%)',
+              valueText: `${this.bgOpacity}`,
+              value: this.bgOpacity,
+              min: OPACITY_MIN,
+              max: OPACITY_MAX,
+              step: 5,
+              onChange: (v: number) => {
                 this.bgOpacity = Math.round(v);
                 this.scheduleSave();
-              })
+              }
+            })
             Text('背景不透明度仅在小窗模式下生效（全屏提词时背景固定不透明）')
               .fontSize(12)
               .fontColor('#9AA0A6')
@@ -1189,33 +1494,6 @@ struct Index {
     }
     .width('100%')
     .height('100%')
-  }
-
-  @Builder
-  SliderRow(label: string, valueText: string, value: number, min: number, max: number, step: number,
-    onChange: (v: number) => void) {
-    Column() {
-      Row() {
-        Text(label)
-          .fontSize(14)
-          .fontColor('#E8EAED')
-        Blank()
-        Text(valueText)
-          .fontSize(13)
-          .fontColor('#9AA0A6')
-      }
-      .width('100%')
-
-      Slider({ value: value, min: min, max: max, step: step, style: SliderStyle.OutSet })
-        .width('100%')
-        .blockColor('#FFFFFF')
-        .trackColor('#3A3F4B')
-        .selectedColor(ACCENT)
-        .onChange((v: number) => {
-          onChange(v);
-        })
-    }
-    .width('100%')
   }
 
   @Builder
