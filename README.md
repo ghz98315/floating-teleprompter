@@ -116,7 +116,7 @@ D:\github\悬浮提示词工具开发
 │  ├─ scripts\make_icons.py    生成鸿蒙分层图标（前景/背景）与启动图标
 │  └─ build.bat                命令行直接调 hvigorw 编译未签名 HAP
 ├─ tests\                      单元测试、桌面验收脚本与 artifacts\harmony\（鸿蒙模拟器验收截图 H01–H19）
-├─ tests\artifacts\harmony\    鸿蒙版模拟器验收截图（19 张）
+├─ tests\artifacts\harmony\    鸿蒙版模拟器验收截图（20 张，对应验收项 H01–H19）
 ├─ docs\使用说明.md            最终用户使用手册
 ├─ docs\功能测试报告.md        T01–T31、稳定性测试与鸿蒙版 H01–H19 实测记录
 ├─ docs\项目交接文档.md        项目进度、架构、测试与遗留事项的迁移交接说明（2026-12-31）
@@ -193,7 +193,7 @@ $env:QT_QPA_PLATFORM='offscreen'   # 无显示器/CI 环境；桌面环境可省
 
 ### 4.3 鸿蒙版验收（H01–H19）
 
-DevEco Studio 26.0 自带模拟器 `Mate 90 Pro`（HarmonyOS 7.0.0(26.0.1)，1280×2832）安装自签 HAP，`hdc` + `uitest` 驱动，19 张截图存于 `tests/artifacts/harmony/`：首屏渲染、输入、多段解析（5 段 · 248 字）、重启草稿恢复、进入提词（沉浸全屏 + 工具条 + 首段 26% 位置 + 挖孔避让）、自动滚动、工具条显隐、设置面板、字号即时生效、回到顶部、返回编辑页与系统栏恢复、状态栏白字、文件选择器导入 TXT（3 段 · 73 字）、浅色主题编辑/提词、清空确认与清空结果。逐项说明见 [`harmony/README.md`](harmony/README.md) §5 与 [`docs/功能测试报告.md`](docs/功能测试报告.md) 第 9 节。
+DevEco Studio 26.0 自带模拟器 `Mate 90 Pro`（HarmonyOS 7.0.0(26.0.1)，1280×2832）安装自签 HAP，`hdc` + `uitest` 驱动，20 张截图（19 个验收项，其中 H06 含 t1/t2 两张）存于 `tests/artifacts/harmony/`：首屏渲染、输入、多段解析（5 段 · 248 字）、重启草稿恢复、进入提词（沉浸全屏 + 工具条 + 首段 26% 位置 + 挖孔避让）、自动滚动、工具条显隐、设置面板、字号即时生效、回到顶部、返回编辑页与系统栏恢复、状态栏白字、文件选择器导入 TXT（3 段 · 73 字）、浅色主题编辑/提词、清空确认与清空结果。逐项说明见 [`harmony/README.md`](harmony/README.md) §5 与 [`docs/功能测试报告.md`](docs/功能测试报告.md) 第 9 节。
 
 ---
 
