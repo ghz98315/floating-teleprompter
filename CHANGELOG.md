@@ -2,6 +2,22 @@
 
 本项目遵循语义化版本号；当前版本为 **v0.8.0**（桌面版 v0.7.0 功能不变 + 新增鸿蒙版 v1.0.0 + 开源发布）。
 
+## [0.9.0] - 2026-12-31
+
+### 新增：鸿蒙版 v1.1.0（悬浮提词 · 可拖动可缩放）
+
+- 真机实测确认应用可正常安装运行（CRS-AL00，HarmonyOS 7.0.0.130，DevEco 自动签名，华为调试 Profile 绑定 `com.ghz98315.teleprompter` 与设备 UDID）后，按用户反馈补齐悬浮能力：**提词页不再只是全屏，支持缩放**。
+- 提词页工具条新增 `⛶ / ▢` 悬浮切换：
+  - 进入悬浮：`window.Window.recover()` 把主窗口从全屏/最大化态切为悬浮窗态 → `resize()` 到记忆尺寸（默认屏宽 62% × 屏高 38%，钳制在 30%–92% 屏宽 / 22%–92% 屏高）→ `moveWindowTo()` 定位（默认右下角，避让挖孔）；
+  - 悬浮态交互：**工具条整体拖动移动窗口**（`PanGesture` → `moveWindowTo`，钳制在屏幕范围内）、**右下角 `⤡` 手柄拖动缩放窗口**（`PanGesture` → `resize`，拖动结束读取实际 rect 持久化）；
+  - 窗口尺寸与位置持久化（`preferences` 键 `float_w/h/x/y`），再次进入悬浮恢复上次形态；
+  - `▢` 或退出提词时 `maximize()` 回全屏（失败兜底 `resize` 回屏幕尺寸）；
+  - 悬浮态背景按「背景不透明度」半透明（沿用 `isFloating` 面积判定）；提词布局（首段 26%、尾部空白、顶部渐变高度、工具条顶距）全部改为按**窗口实际尺寸**自适应，小窗内设置面板可滚动。
+- 平台约束与降级：全屏态直接 `resize` 报 `1300002`，必须先 `recover()`；模拟器不支持应用浮窗态（`recover` 无效果），应用降级为 Toast 提示且不崩溃；真机 HarmonyOS NEXT 支持自由窗口。
+- 版本：`AppScope/app.json5` `versionName 1.1.0` / `versionCode 1010000`。
+- 测试：模拟器回归 R1（`⛶` 按钮存在、点击按预期降级、退出提词正常、草稿持久化）；真机悬浮链路（recover/缩放/拖动/半透明）待真机连接后验收。
+- 构建链路升级：真机签名 HAP 可完全命令行构建——DevEco 自动签名材料（`~/.ohos/config/default_tp_harmony_real_*.p7b` 等）生成后，hvigor 会读取工程内 `.sign/sign-config.json5`（优先于 `build-profile.json5`），在英文路径副本上 `hvigorw assembleHap` 即产出真机可装签名包（`harmony/dist/teleprompter-harmony-1.1.0-debug-device-signed.hap`，573,599 字节），无需每次打开 IDE。
+
 ## [0.8.0] - 2026-12-31
 
 ### 新增：鸿蒙版（HarmonyOS NEXT 原生 HAP，v1.0.0）

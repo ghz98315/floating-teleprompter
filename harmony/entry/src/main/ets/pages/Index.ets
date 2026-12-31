@@ -48,6 +48,10 @@ const KEY_LETTER_SPACING = 'letter_spacing';
 const KEY_BG_OPACITY = 'bg_opacity';
 const KEY_SPEED = 'speed';
 const KEY_THEME = 'theme';
+const KEY_FLOAT_W = 'float_w';
+const KEY_FLOAT_H = 'float_h';
+const KEY_FLOAT_X = 'float_x';
+const KEY_FLOAT_Y = 'float_y';
 
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 const SAVE_DEBOUNCE_MS = 600;
@@ -56,6 +60,13 @@ const TICK_MS = 16;
 const ACCENT = '#4C9C7A';
 const TOP_OFFSET_RATIO = 0.26;
 const BOTTOM_TAIL_RATIO = 0.6;
+// 悬浮提词窗口：默认尺寸/边距/缩放范围（占屏幕比例）
+const FLOAT_DEFAULT_W_RATIO = 0.62;
+const FLOAT_DEFAULT_H_RATIO = 0.38;
+const FLOAT_MARGIN_VP = 12;
+const FLOAT_MIN_W_RATIO = 0.30;
+const FLOAT_MIN_H_RATIO = 0.22;
+const FLOAT_MAX_RATIO = 0.92;
 
 @Entry
 @Component
@@ -78,6 +89,9 @@ struct Index {
   @State speed: number = SPEED_DEFAULT;
   @State theme: string = THEME_DARK;
   @State isFloating: boolean = false;
+  @State isFloatMode: boolean = false;
+  @State winWidthVp: number = 0;
+  @State winHeightVp: number = 0;
 
   private pref: preferences.Preferences | null = null;
   private mainWin: window.Window | null = null;
@@ -91,6 +105,11 @@ struct Index {
   private screenHeightPx: number = 0;
   private screenHeightVp: number = 640;
   private screenDensity: number = 3;
+  private floatW: number = 0;
+  private floatH: number = 0;
+  private floatX: number = -1;
+  private floatY: number = -1;
+  private dragStartRect: window.Rect | null = null;
   @State topInsetVp: number = 0;
 
   // ================= 生命周期 =================
@@ -208,6 +227,14 @@ struct Index {
     if (this.screenWidthPx > 0 && this.screenHeightPx > 0) {
       this.isFloating = width < this.screenWidthPx * 0.92 || height < this.screenHeightPx * 0.92;
     }
+    if (this.screenDensity > 0) {
+      this.winWidthVp = width / this.screenDensity;
+      this.winHeightVp = height / this.screenDensity;
+    }
+    if (this.isFloatMode && width > 0 && height > 0) {
+      this.floatW = width;
+      this.floatH = height;
+    }
   }
 
   private loadState(): void {
@@ -240,6 +267,15 @@ struct Index {
         SPEED_MIN, SPEED_MAX, SPEED_DEFAULT);
       const th = p.getSync(KEY_THEME, THEME_DARK);
       this.theme = th === THEME_LIGHT ? THEME_LIGHT : THEME_DARK;
+
+      const fw = p.getSync(KEY_FLOAT_W, 0);
+      this.floatW = typeof fw === 'number' ? fw : 0;
+      const fh = p.getSync(KEY_FLOAT_H, 0);
+      this.floatH = typeof fh === 'number' ? fh : 0;
+      const fx = p.getSync(KEY_FLOAT_X, -1);
+      this.floatX = typeof fx === 'number' ? fx : -1;
+      const fy = p.getSync(KEY_FLOAT_Y, -1);
+      this.floatY = typeof fy === 'number' ? fy : -1;
     } catch (e) {
       hilog.error(DOMAIN, TAG, 'load state failed');
     }
@@ -259,6 +295,12 @@ struct Index {
       p.putSync(KEY_BG_OPACITY, this.bgOpacity);
       p.putSync(KEY_SPEED, this.speed);
       p.putSync(KEY_THEME, this.theme);
+      if (this.isFloatMode && this.floatW > 0 && this.floatH > 0) {
+        p.putSync(KEY_FLOAT_W, this.floatW);
+        p.putSync(KEY_FLOAT_H, this.floatH);
+        p.putSync(KEY_FLOAT_X, this.floatX);
+        p.putSync(KEY_FLOAT_Y, this.floatY);
+      }
       p.flush().catch((err: BusinessError) => {
         hilog.warn(DOMAIN, TAG, 'flush failed: %{public}s', JSON.stringify(err));
       });
@@ -447,6 +489,20 @@ struct Index {
     if (!win) {
       return;
     }
+    if (this.isFloatMode) {
+      this.isFloatMode = false;
+      try {
+        await win.maximize();
+      } catch (e) {
+        hilog.warn(DOMAIN, TAG, 'restore maximize failed');
+        try {
+          await win.resize(this.screenWidthPx, this.screenHeightPx);
+          await win.moveWindowTo(0, 0);
+        } catch (e2) {
+          hilog.warn(DOMAIN, TAG, 'restore float size failed');
+        }
+      }
+    }
     try {
       await win.setWindowKeepScreenOn(false);
       await win.setWindowBackgroundColor(this.pageBg());
@@ -461,6 +517,179 @@ struct Index {
     } catch (e) {
       hilog.warn(DOMAIN, TAG, 'restore window failed');
     }
+  }
+
+  // ================= 悬浮提词模式 =================
+
+  private clampFloatW(w: number): number {
+    const lo = Math.max(240, Math.round(this.screenWidthPx * FLOAT_MIN_W_RATIO));
+    const hi = Math.max(lo, Math.round(this.screenWidthPx * FLOAT_MAX_RATIO));
+    return Math.min(Math.max(Math.round(w), lo), hi);
+  }
+
+  private clampFloatH(h: number): number {
+    const lo = Math.max(200, Math.round(this.screenHeightPx * FLOAT_MIN_H_RATIO));
+    const hi = Math.max(lo, Math.round(this.screenHeightPx * FLOAT_MAX_RATIO));
+    return Math.min(Math.max(Math.round(h), lo), hi);
+  }
+
+  private async enterFloatPrompter(): Promise<void> {
+    const win = this.mainWin;
+    if (!win) {
+      return;
+    }
+    const sw = this.screenWidthPx;
+    const sh = this.screenHeightPx;
+    const density = this.screenDensity;
+    const w = this.clampFloatW(this.floatW > 0 ? this.floatW : sw * FLOAT_DEFAULT_W_RATIO);
+    const h = this.clampFloatH(this.floatH > 0 ? this.floatH : sh * FLOAT_DEFAULT_H_RATIO);
+    let x = this.floatX >= 0 ? this.floatX : Math.round(sw - w - FLOAT_MARGIN_VP * density);
+    let y = this.floatY >= 0 ? this.floatY : Math.round(sh * 0.55);
+    x = Math.min(Math.max(x, 0), Math.max(0, sw - w));
+    y = Math.min(Math.max(y, Math.round(this.topInsetVp * density)), Math.max(0, sh - h));
+    try {
+      // recover()：从全屏/最大化态切到悬浮窗态（悬浮态下 resize/move 才被允许）
+      try {
+        await win.recover();
+      } catch (e) {
+        hilog.warn(DOMAIN, TAG, 'recover failed: %{public}s', JSON.stringify(e));
+      }
+      try {
+        await win.resize(w, h);
+      } catch (e) {
+        hilog.warn(DOMAIN, TAG, 'float resize failed: %{public}s', JSON.stringify(e));
+      }
+      try {
+        await win.moveWindowTo(x, y);
+      } catch (e) {
+        hilog.warn(DOMAIN, TAG, 'float move failed');
+      }
+      try {
+        await win.setWindowLayoutFullScreen(false);
+        await win.setWindowSystemBarEnable(['status', 'navigation']);
+      } catch (e) {
+        hilog.warn(DOMAIN, TAG, 'float bar restore failed');
+      }
+      // 以窗口实际尺寸判定是否成功进入悬浮态
+      let rect: window.Rect | null = null;
+      try {
+        rect = win.getWindowProperties().windowRect;
+      } catch (e) {
+        rect = null;
+      }
+      const floating = !!rect && this.screenWidthPx > 0 &&
+        (rect.width < this.screenWidthPx * 0.92 || rect.height < this.screenHeightPx * 0.92);
+      if (!floating) {
+        this.showToast('当前系统不支持悬浮窗口，请通过系统多任务手势进入小窗');
+        return;
+      }
+      this.isFloatMode = true;
+      this.floatW = w;
+      this.floatH = h;
+      this.floatX = x;
+      this.floatY = y;
+      this.showToolbar = true;
+      this.resetTop();
+      this.scheduleSave();
+      this.showToast('悬浮模式：拖工具条移动 · 右下角缩放');
+    } catch (e) {
+      hilog.warn(DOMAIN, TAG, 'enter float failed: %{public}s', JSON.stringify(e));
+      this.showToast('进入悬浮模式失败');
+    }
+  }
+
+  private async exitFloatPrompter(): Promise<void> {
+    const win = this.mainWin;
+    if (!win) {
+      return;
+    }
+    this.isFloatMode = false;
+    // maximize()：从悬浮态回到全屏/最大化态；失败时兜底 resize 回屏幕尺寸
+    try {
+      await win.maximize();
+    } catch (e) {
+      hilog.warn(DOMAIN, TAG, 'maximize failed');
+      try {
+        await win.resize(this.screenWidthPx, this.screenHeightPx);
+        await win.moveWindowTo(0, 0);
+      } catch (e2) {
+        hilog.warn(DOMAIN, TAG, 'exit float resize failed');
+      }
+    }
+    await this.applyWindowForPrompter();
+  }
+
+  private toggleFloatPrompter(): void {
+    if (this.isFloatMode) {
+      this.exitFloatPrompter();
+    } else {
+      this.enterFloatPrompter();
+    }
+  }
+
+  private onFloatGestureStart(): void {
+    const win = this.mainWin;
+    if (!win || !this.isFloatMode) {
+      return;
+    }
+    try {
+      this.dragStartRect = win.getWindowProperties().windowRect;
+    } catch (e) {
+      this.dragStartRect = null;
+    }
+  }
+
+  /** 工具条拖动：移动窗口位置 */
+  private onToolbarDragUpdate(event: GestureEvent): void {
+    const win = this.mainWin;
+    if (!win || !this.isFloatMode || !this.dragStartRect) {
+      return;
+    }
+    const sw = this.screenWidthPx;
+    const sh = this.screenHeightPx;
+    const dx = Math.round(event.offsetX * this.screenDensity);
+    const dy = Math.round(event.offsetY * this.screenDensity);
+    const x = Math.min(Math.max(this.dragStartRect.left + dx, 0), Math.max(0, sw - this.dragStartRect.width));
+    const y = Math.min(Math.max(this.dragStartRect.top + dy, 0), Math.max(0, sh - this.dragStartRect.height));
+    try {
+      win.moveWindowTo(x, y);
+    } catch (e) {
+      // 系统托管时忽略
+    }
+  }
+
+  /** 右下角手柄拖动：缩放窗口 */
+  private onCornerResizeUpdate(event: GestureEvent): void {
+    const win = this.mainWin;
+    if (!win || !this.isFloatMode || !this.dragStartRect) {
+      return;
+    }
+    const dx = Math.round(event.offsetX * this.screenDensity);
+    const dy = Math.round(event.offsetY * this.screenDensity);
+    const w = this.clampFloatW(this.dragStartRect.width + dx);
+    const h = this.clampFloatH(this.dragStartRect.height + dy);
+    try {
+      win.resize(w, h);
+    } catch (e) {
+      // 忽略瞬时失败
+    }
+  }
+
+  private onFloatGestureEnd(): void {
+    const win = this.mainWin;
+    if (win && this.isFloatMode) {
+      try {
+        const r = win.getWindowProperties().windowRect;
+        this.floatW = r.width;
+        this.floatH = r.height;
+        this.floatX = r.left;
+        this.floatY = r.top;
+      } catch (e) {
+        hilog.warn(DOMAIN, TAG, 'read float rect failed');
+      }
+      this.scheduleSave();
+    }
+    this.dragStartRect = null;
   }
 
   // ================= 滚动控制 =================
@@ -551,13 +780,18 @@ struct Index {
   }
 
 
-  private firstOffsetVp(): number {
-    return this.screenHeightVp * TOP_OFFSET_RATIO;
+  /** 当前窗口高度（vp）：全屏时≈屏幕高度，悬浮时为窗口实际高度 */
+  private viewHeightVp(): number {
+    return this.winHeightVp > 0 ? this.winHeightVp : this.screenHeightVp;
   }
 
-  /** 工具条顶部位置：避开挖孔/状态栏安全区 */
+  private firstOffsetVp(): number {
+    return this.viewHeightVp() * TOP_OFFSET_RATIO;
+  }
+
+  /** 工具条顶部位置：全屏避开挖孔/状态栏安全区；悬浮小窗用固定小边距 */
   private toolbarTopVp(): number {
-    return this.topInsetVp + 10;
+    return this.isFloating ? 8 : this.topInsetVp + 10;
   }
 
   /** 背景色完全透明版本（用于顶部渐变遮罩） */
@@ -693,7 +927,7 @@ struct Index {
         })
         ListItem() {
           Column() {
-            Blank().height(this.screenHeightVp * BOTTOM_TAIL_RATIO)
+            Blank().height(this.viewHeightVp() * BOTTOM_TAIL_RATIO)
           }
           .width('100%')
         }
@@ -788,11 +1022,55 @@ struct Index {
             .onClick(() => {
               this.showSettings = true;
             })
+          Button(this.isFloatMode ? '▢' : '⛶')
+            .fontSize(15)
+            .height(38)
+            .width(44)
+            .padding(0)
+            .backgroundColor(this.isFloatMode ? ACCENT : '#33000000')
+            .fontColor('#FFFFFF')
+            .onClick(() => {
+              this.toggleFloatPrompter();
+            })
         }
         .padding({ left: 8, right: 8, top: 6, bottom: 6 })
         .backgroundColor('#99000000')
         .borderRadius(22)
         .margin({ top: this.toolbarTopVp() })
+        .gesture(PanGesture({ fingers: 1, direction: PanDirection.All })
+          .onActionStart(() => {
+            this.onFloatGestureStart();
+          })
+          .onActionUpdate((event: GestureEvent) => {
+            this.onToolbarDragUpdate(event);
+          })
+          .onActionEnd(() => {
+            this.onFloatGestureEnd();
+          }))
+      }
+
+      if (this.isFloating) {
+        Column() {
+          Text('⤡')
+            .fontSize(15)
+            .fontColor('#FFFFFF')
+        }
+        .width(34)
+        .height(34)
+        .borderRadius(17)
+        .backgroundColor('#66000000')
+        .justifyContent(FlexAlign.Center)
+        .position({ x: this.winWidthVp - 44, y: this.winHeightVp - 54 })
+        .gesture(PanGesture({ fingers: 1, direction: PanDirection.All })
+          .onActionStart(() => {
+            this.onFloatGestureStart();
+          })
+          .onActionUpdate((event: GestureEvent) => {
+            this.onCornerResizeUpdate(event);
+          })
+          .onActionEnd(() => {
+            this.onFloatGestureEnd();
+          }))
       }
     }
     .width('100%')

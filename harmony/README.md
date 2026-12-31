@@ -1,12 +1,12 @@
 # 轻量提词器 · 鸿蒙版（HarmonyOS NEXT · HAP）
 
-> 版本：v1.0.0（versionCode `1000000`） · 包名：`com.ghz98315.teleprompter` · 形态：Stage 模型 ArkTS / ArkUI 原生应用 · 许可证：MIT
+> 版本：v1.1.0（versionCode `1010000`） · 包名：`com.ghz98315.teleprompter` · 形态：Stage 模型 ArkTS / ArkUI 原生应用 · 许可证：MIT
 >
-> 桌面版（Windows，v0.7.0）的配套鸿蒙版本。**v1 聚焦「核心提词」**：编辑稿件 → 调排版参数 → 沉浸式全屏提词 + 自动匀速滚动，其余高级能力（语音跟随、录制辅助等）规划在后续版本。
+> 桌面版（Windows，v0.7.0）的配套鸿蒙版本。**v1 聚焦「核心提词」**：编辑稿件 → 调排版参数 → 沉浸式全屏提词或悬浮小窗提词（可拖动、可缩放）+ 自动匀速滚动，其余高级能力（语音跟随、录制辅助等）规划在后续版本。
 
 ---
 
-## 1. 功能范围（v1.0.0 已实现）
+## 1. 功能范围（v1.1.0 已实现）
 
 | 模块 | 能力 |
 |---|---|
@@ -16,7 +16,8 @@
 | 清空 | 二次确认对话框（取消 / 清空），清空后回到 `0 段 · 0 字` |
 | 提词页 | 沉浸式全屏（隐藏状态栏/导航栏、窗口透明底、保持常亮）；首段位于视口上方约 **26%**；段落列表按设置排版：字号、行距（`lineHeight = 字号 × 行距`）、段距（段末 `marginBottom = 字号 × 段距`）、字距（`letterSpacing`）、字重 Medium；顶部渐变遮罩 + **挖孔/状态栏避让**（`getWindowAvoidArea`） |
 | 自动滚动 | 16 ms 步进定时器（`ListScroller.scrollBy`，位移 = `速度 × dt / 1000`，`dt` 上限 200 ms 防跳变）；速度 **1–200 vp/s**，默认 40；**1–10 步进 1，10 以上步进 5**（与桌面版一致）；手指按下列表时暂停推进；滚到底自动停止并提示「已到末尾」 |
-| 提词页工具条 | 顶部固定行：`←`（返回编辑页）· `▶ / ⏸`（开始/暂停自动滚动）· `− 速度值 +` · `↻`（回到顶部）· `Aa`（设置面板）；没有文字 tap 时滚动/点击空白可隐藏或显示工具条 |
+| 提词页工具条 | 顶部固定行：`←`（返回编辑页）· `▶ / ⏸`（开始/暂停自动滚动）· `− 速度值 +` · `↻`（回到顶部）· `Aa`（设置面板）· **`⛶ / ▢`（悬浮切换，v1.1.0）**；没有文字 tap 时滚动/点击空白可隐藏或显示工具条 |
+| 悬浮提词（v1.1.0） | 提词页不再强制全屏：`⛶` 进入悬浮小窗（`recover()` 切悬浮窗态 → `resize()` 到记忆尺寸，默认屏宽 62% × 屏高 38%，右下角）→ `moveWindowTo` 定位；**工具条整体可拖动移动窗口**、**右下角 `⤡` 手柄拖动缩放**（宽度 30%–92% 屏宽、高度 22%–92% 屏高内钳制）；窗口尺寸与位置持久化（`float_w/h/x/y`），下次进入恢复；`▢` 或退出提词时 `maximize()` 回全屏。悬浮态背景按「背景不透明度」半透明；提词布局（首段 26%、尾部空白、顶部渐变、工具条位置）按窗口实际尺寸自适应 |
 | 设置面板（提词页内浮层） | 字号 16–48（默认 24，步进 1）· 行距 1.2–2.5（默认 1.6，步进 0.1）· 段距 0–2.0（默认 0.6，步进 0.1）· 字距 -2–10（默认 0，步进 0.5）· 滚动速度 1–200（默认 40）· 背景不透明度 20%–100%（默认 85%，**仅小窗模式生效**）· 主题 **深色**（`#1F1F1F` / `#FFFFFF`）或 **浅色**（`#F4F1EA` / `#1A1A1A`）·「完成」关闭 |
 | 持久化 | `@ohos.data.preferences`（库名 `teleprompter_settings`）：草稿文本、字号、行距、段距、字距、不透明度、速度、主题；启动恢复、变更 600 ms 防抖写入、退出（`onBackPress` / `aboutToDisappear`）立即 `flush` |
 | 窗口与返回键 | 返回键/手势分级处理：设置面板打开 → 关设置；提词中 → 退出提词回编辑页；编辑页 → 落盘后交给系统返回 |
@@ -32,7 +33,8 @@
 
 1. **为什么不是“跨应用悬浮窗”**：HarmonyOS NEXT 对第三方应用不开放全局悬浮窗权限（`ohos.permission.SYSTEM_FLOAT_WINDOW` 属系统级授权，普通应用无法申请）。因此鸿蒙版把提词做成**应用内沉浸式全屏提词**，同时 `module.json5` 声明 `supportWindowMode: ["fullscreen", "split", "floating"]`，**支持系统多任务小窗**；把小窗悬浮在笔记/相机/提词以外内容之上由系统多任务承担（用户从底部上滑进入多任务后点小窗按钮）。
 2. **小窗模式背景半透明**：通过 `window.on('windowSizeChange')` 比较当前窗口与屏幕尺寸，窗口面积小于屏幕 **92%** 时判定为小窗（`isFloating`）。小窗时提词背景按「背景不透明度」以 `#AARRGGBB` 合成半透明；全屏时背景固定不透明（此时滑块不参与绘制，面板内有文字说明）。文字始终不透明。
-3. **滚动单位是 vp 而非 px**：`scrollBy` 接收 vp；速度滑块数值语义与桌面版一致（1–200），在不同密度设备上视觉速度略有差异。
+5. **悬浮窗口的平台约束（v1.1.0）**：`resize / moveWindowTo` 仅在悬浮窗态生效；全屏态直接 `resize` 报 `1300002`，必须先 `recover()`（把主窗口从全屏/最大化/分屏恢复为悬浮窗，API 11+）。模拟器不支持应用浮窗态（`recover` 无效果），应用会降级为 Toast 提示；真机 HarmonyOS NEXT 支持自由窗口。若用户经由系统多任务手势进入小窗，应用同样按 `windowSizeChange` 自适应并显示缩放手柄。
+6. **滚动单位是 vp 而非 px**：`scrollBy` 接收 vp；速度滑块数值语义与桌面版一致（1–200），在不同密度设备上视觉速度略有差异。
 4. **配色与默认值完全对齐桌面版**：见上表与 `entry/src/main/ets/model/SettingsModel.ets` 的常量（`FONT_SIZE_* / LINE_SPACING_* / PARAGRAPH_* / LETTER_* / OPACITY_* / SPEED_* / THEME_* / DARK_* / LIGHT_*`）。
 
 ---
@@ -55,7 +57,7 @@ harmony/
 │     │  ├─ entrybackupability/EntryBackupAbility.ets
 │     │  ├─ model/SettingsModel.ets     参数范围/默认值、clamp、速度步进、颜色 alpha 合成（纯函数）
 │     │  ├─ model/TextModel.ets         段落解析、字数统计、字节解码（BOM/UTF-8/GB18030）
-│     │  └─ pages/Index.ets             唯一页面：编辑视图 / 提词视图 / 设置浮层 / Toast（约 960 行）
+│     │  └─ pages/Index.ets             唯一页面：编辑视图 / 提词视图 / 悬浮窗口控制 / 设置浮层 / Toast（约 1210 行）
 │     └─ resources/base/                字符串、颜色、media（分层图标、startIcon）、profile（页面路由、备份配置）
 ├─ scripts/
 │  ├─ build_hap.py                      一键编译（可选本地自签）；中文路径自动切英文临时目录
@@ -105,7 +107,7 @@ python harmony\scripts\build_hap.py --release --sign
 # 2) 查看设备
 hdc list targets
 # 3) 安装并启动
-hdc install harmony\dist\teleprompter-harmony-1.0.0-debug-local-signed.hap
+hdc install harmony\dist\teleprompter-harmony-1.1.0-debug-local-signed.hap
 hdc shell aa start -a EntryAbility -b com.ghz98315.teleprompter
 ```
 
@@ -147,13 +149,15 @@ hdc shell aa start -a EntryAbility -b com.ghz98315.teleprompter
 
 补充实测：滚动到末尾自动停止并提示；返回键在提词页退出提词、在设置面板先关设置；不透明度滑块仅在小窗模式改变背景透明度（全屏不透明）；小窗切换由系统多任务触发（自动化手势未稳定复现，逻辑已由 `windowSizeChange` 与面积比判断实现）。
 
-**已知边界**：模拟器截图经 `Emulator.exe -instance "Mate 90 Pro" -screenshot` 获取；系统多任务小窗手势未纳入自动验收；未做平板/折叠屏分栏专项适配（`deviceTypes` 已含 tablet，仅按全屏逻辑运行）；未做纯血鸿蒙真机实测（真机需用 DevEco 自动签名安装）。
+**已知边界**：模拟器截图经 `Emulator.exe -instance "Mate 90 Pro" -screenshot` 获取；模拟器不支持应用浮窗态（`recover/resize` 返回 `1300002`，悬浮链路以真机为准）；未做平板/折叠屏分栏专项适配（`deviceTypes` 已含 tablet，仅按全屏逻辑运行）。
+
+**v1.1.0 悬浮缩放回归（模拟器，R 系列）**：进入提词后工具条含 `⛶` 按钮（`R1_toolbar_float_button.png`）；点击 `⛶` 在模拟器上按预期降级（Toast 提示 + 不崩溃 + 布局不变）；`←` 退出提词回编辑页正常、草稿持久化正常。真机（CRS-AL00，HarmonyOS 7.0.0.130）悬浮缩放链路待真机验收（华为签名 HAP 已就绪，见 §4.4）。
 
 ---
 
 ## 6. 后续路线（建议）
 
-1. 真机安装与系统多任务小窗实测、按小窗尺寸优化提词安全区；
+1. 真机悬浮缩放链路验收（`recover → resize → moveWindowTo`、拖动与 `⤡` 缩放手势、半透明背景）；
 2. 语音跟随（接入 `@ohos.speechRecognizer` / 本地音频采集，需权限与用户授权说明）；
 3. 不读提示标记、Markdown 原文高亮（移植桌面版 `cue_marks` / `markdown_format` 纯逻辑到 ArkTS）；
 4. 多草稿与历史版本（`preferences` → 文件目录 `filesDir/drafts`）；

@@ -307,14 +307,15 @@ DevEco Studio 26.0 自带模拟器 `Mate 90 Pro`（HarmonyOS 7.0.0(26.0.1)，128
 
 ---
 
-## 12. 鸿蒙版（HarmonyOS NEXT，v1.0.0）
+## 12. 鸿蒙版（HarmonyOS NEXT，v1.1.0）
 
-鸿蒙版是桌面版的配套原生应用，源码位于 [`harmony/`](harmony/README.md)，包名 `com.ghz98315.teleprompter`，版本 `1.0.0`（versionCode `1000000`），`compatibleSdkVersion / targetSdkVersion = 5.0.0(12)`。
+鸿蒙版是桌面版的配套原生应用，源码位于 [`harmony/`](harmony/README.md)，包名 `com.ghz98315.teleprompter`，版本 `1.1.0`（versionCode `1010000`），`compatibleSdkVersion / targetSdkVersion = 5.0.0(12)`。
 
 - **v1 范围（核心提词闭环）**：
   - 编辑页：粘贴/输入逐字稿、`导入`（`DocumentViewPicker`，TXT/MD，上限 5MB，BOM→UTF-8→GB18030 自动解码）、`清空`（确认框）、`设置`、`开始提词 ▶`；状态行 `N 段 · M 字`（段落 = 非空行，字数 = 非空白字符，与桌面版同口径）。
   - 提词页：沉浸式全屏（隐藏系统栏、透明窗口底、常亮）；首段起始于视口约 26%；`List` 排版 `fontSize / lineHeight=字号×行距 / letterSpacing / marginBottom=字号×段距`；顶部渐变遮罩 + 挖孔/系统栏避让（`getWindowAvoidArea`）。
-  - 工具条：`←` 返回编辑 · `▶/⏸` 自动滚动 · `− 速度 +` · `↻` 回顶 · `Aa` 设置浮层。
+  - 工具条：`←` 返回编辑 · `▶/⏸` 自动滚动 · `− 速度 +` · `↻` 回顶 · `Aa` 设置浮层 · `⛶/▢` 悬浮切换。
+  - **悬浮提词（v1.1.0）**：`⛶` 进入悬浮小窗（`recover()` 切悬浮窗态 → `resize()` 记忆尺寸，默认屏宽 62% × 屏高 38% → `moveWindowTo` 右下角）；工具条拖动移动窗口、右下角 `⤡` 手柄拖动缩放（30%–92% 屏宽 / 22%–92% 屏高）；尺寸与位置持久化，下次恢复；`▢` 或退出提词 `maximize()` 回全屏；悬浮态背景半透明、布局按窗口尺寸自适应。
   - 设置浮层：字号 16–48（默认 24）、行距 1.2–2.5（1.6）、段距 0–2.0（0.6）、字距 -2–10（0）、速度 1–200（40，1–10 步进 1，>10 步进 5）、背景不透明度 20%–100%（85%）、深色 `#1F1F1F/#FFFFFF` 与浅色 `#F4F1EA/#1A1A1A`。
   - 自动滚动：16ms 定时器 `scrollBy(0, speed×dt/1000)`，`dt` 上限 200ms；手指触摸时暂停推进；滚动到底自动停止并提示「已到末尾」。
   - 持久化：`@ohos.data.preferences`（`teleprompter_settings`）保存草稿与 7 项设置，600ms 防抖 + 退出立即 `flush`；重启恢复。
