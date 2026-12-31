@@ -1,5 +1,14 @@
 # 轻量悬浮提词器（Floating Teleprompter）
 
+![License](https://img.shields.io/badge/License-MIT-green) ![Release](https://img.shields.io/github/v/release/ghz98315/floating-teleprompter) ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20HarmonyOS%20NEXT-blue) ![Language](https://img.shields.io/badge/ArkTS%20%7C%20Python-᲼-9cf)
+
+**作者：ghz98315**（GitHub：<https://github.com/ghz98315>）· 项目由 [WorkBuddy](https://www.workbuddy.cn) 辅助开发
+
+| 桌面版（Windows） | 鸿蒙版（HarmonyOS NEXT） |
+|---|---|
+| ![桌面主界面](docs/screenshots/desktop_main.png) | ![鸿蒙编辑页](docs/screenshots/harmony_editor.png) |
+| ![桌面悬浮窗精简模式](docs/screenshots/desktop_floating.png) | ![鸿蒙沉浸提词页](docs/screenshots/harmony_prompter.png) |
+
 > 版本：桌面版 v0.7.0 · **鸿蒙版 v1.1.6（HarmonyOS NEXT 原生 HAP，`harmony/`）**；桌面版覆盖第二阶段 · 本地语音跟随 + 第三阶段 · 录制辅助 + 不读提示标记 + 悬浮窗文字选择与复制 + Markdown 原文高亮与四角缩放 + 草稿与稿件管理（2026-12-31 修订） · 平台：Windows 10/11 x64 与 HarmonyOS NEXT · 技术栈：桌面 Python 3.12 + PySide6（Qt Widgets / QtMultimedia）+ QTextDocument + Faster-Whisper + RapidFuzz + 本地 JSON 配置；鸿蒙 ArkTS / ArkUI（Stage 模型） · 许可证：MIT
 
 > 本仓库包含两个可独立使用的版本：**Windows 桌面版**（功能完整，见 §1–§11）与**鸿蒙版**（核心提词，源码在 [`harmony/`](harmony/README.md)，见 §12）。开源发布与许可信息见 §13。
@@ -30,7 +39,7 @@
 | 设置 | 字体、背景/文字色（取色器 + 深浅预设）、**语音模型/设备**、6 项全局键改键、恢复默认；即时生效并联动左侧编辑区预览 |
 | 配置 | `%APPDATA%\FloatingTeleprompter\settings.json`（配置）+ `draft.txt`（当前草稿纯文本镜像）+ `draft_marks.json`（当前草稿不读提示标记镜像）+ `drafts\`（多草稿索引/正文/标记/历史版本，v0.7.0）；原子写；损坏备份并恢复默认；防抖保存；config_version 4（自动兼容 v1/v2/v3） |
 | 打包 | `scripts/build_exe.py` → PyInstaller onedir：`dist/FloatingTeleprompter/FloatingTeleprompter.exe`（内嵌 `assets/app_icon.ico` 图标），随包附带 `models/tiny`、`models/base` 离线可用 |
-| **鸿蒙版（v1.0.0）** | `harmony/`：ArkTS/ArkUI 原生 HAP（包名 `com.ghz98315.teleprompter`），核心提词闭环——编辑/导入 TXT·Markdown（5MB、BOM→UTF-8→GB18030）/清空确认、沉浸全屏提词、字号·行距·段距·字距·速度·不透明度·深/浅主题设置、自动滚动（1–200 vp/s，1–10 步进 1 其余 5）、回到顶部、滚动到底自动停止、`preferences` 草稿与设置持久化、系统小窗（`floating`）半透明背景；不含语音跟随/录制辅助/不读标记/Markdown 高亮/多草稿 |
+| **鸿蒙版（v1.1.6）** | `harmony/`：ArkTS/ArkUI 原生 HAP（包名 `com.ghz98315.teleprompter`），核心提词闭环——编辑/导入 TXT·Markdown（5MB、BOM→UTF-8→GB18030）/清空确认、沉浸全屏提词、字号·行距·段距·字距·速度·不透明度·深/浅主题设置、自动滚动（1–200 vp/s，1–10 步进 1 其余 5）、回到顶部、滚动到底自动停止、`preferences` 草稿与设置持久化、**系统小窗悬浮提词**（顶部全宽拖动条移动、双指捏合缩放字号、半透明背景，真机验收通过）；不含语音跟随/录制辅助/不读标记/Markdown 高亮/多草稿 |
 
 ---
 
@@ -109,7 +118,7 @@ D:\github\悬浮提示词工具开发
 ├─ scripts\make_icon.py        由源 PNG 生成 assets/app_icon.png（512px）与 assets/app_icon.ico（16–256px 7 尺寸）
 ├─ scripts\fetch_models.py     从 HuggingFace 下载 faster-whisper 模型权重到 models/<name>/（克隆后按需执行）
 ├─ harmony\                    鸿蒙版工程（ArkTS/ArkUI，DevEco Studio 26 打开；详见 harmony/README.md）
-│  ├─ AppScope\                应用级配置：bundleName com.ghz98315.teleprompter、versionName 1.0.0、分层图标
+│  ├─ AppScope\                应用级配置：bundleName com.ghz98315.teleprompter、versionName 1.1.6、分层图标
 │  ├─ entry\src\main\ets\      entryability / entrybackupability / model（SettingsModel、TextModel）/ pages/Index.ets
 │  ├─ entry\src\main\module.json5   入口 Ability（支持 fullscreen/split/floating 窗口模式；无权限申请）
 │  ├─ scripts\build_hap.py     一键编译 + 可选本地自签（中文路径自动切英文临时目录构建）
